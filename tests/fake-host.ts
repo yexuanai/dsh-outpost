@@ -70,7 +70,7 @@ export function fakeRunner(state: FakeHostState): CommandRunner {
     if (last.includes(`printf '{"home"`)) {
       const nodePath = state.nodeVersion === undefined ? '' : '/usr/bin/node'
       const npmPath = state.npm ? '/usr/bin/npm' : ''
-      const dshPath = state.dshVersion === undefined ? '' : `${state.home}/.dsh-remote/bin/dsh`
+      const dshPath = state.dshVersion === undefined ? '' : `${state.home}/.dsh-outpost/bin/dsh`
       const dshVersion = state.dshVersion ?? ''
       return ok(`{"home":"${state.home}","platform":"${state.platform}","arch":"${state.arch}","nodePath":"${nodePath}","nodeVersion":"${state.nodeVersion ?? ''}","npmPath":"${npmPath}","dshPath":"${dshPath}","dshVersion":"${dshVersion}","systemdUser":"no"}\n`)
     }

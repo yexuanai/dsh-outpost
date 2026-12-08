@@ -1,5 +1,5 @@
 /**
- * Command-line interface of `dsh-remote`.
+ * Command-line interface of `dsh-outpost`.
  *
  * Progress goes to standard error; the final result is one JSON line on
  * standard output so scripts can consume it.
@@ -27,14 +27,14 @@ interface ParsedArgs {
   open: boolean
 }
 
-const USAGE = `dsh-remote — connect to a DeepSeek Harness (dsh) running on a remote host
+const USAGE = `dsh-outpost — connect to a DeepSeek Harness (dsh) running on a remote host
 
 Usage:
-  dsh-remote setup <host> [options]    probe the host, install dsh when missing, start it, connect
-  dsh-remote connect <host> [options] start the installed dsh when needed and connect
-  dsh-remote status <host> [options]  report what the host has and whether dsh runs
-  dsh-remote stop <host> [options]    stop the dsh runtime on the host
-  dsh-remote doctor                   check the local OpenSSH tools
+  dsh-outpost setup <host> [options]    probe the host, install dsh when missing, start it, connect
+  dsh-outpost connect <host> [options] start the installed dsh when needed and connect
+  dsh-outpost status <host> [options]  report what the host has and whether dsh runs
+  dsh-outpost stop <host> [options]    stop the dsh runtime on the host
+  dsh-outpost doctor                   check the local OpenSSH tools
 
 SSH options:
   --user <name>            --port <n>            --identity <file>
@@ -50,7 +50,7 @@ Setup options:
 
 Runtime options:
   --env KEY=VALUE          environment variable for the remote dsh (repeatable)
-  --dsh-home <dir>         remote Harness home (default ~/.dsh-remote/home)
+  --dsh-home <dir>         remote Harness home (default ~/.dsh-outpost/home)
   --remote-port <n>        remote port; 0 lets dsh pick one
   --name <name>            runtime name (default: the host)
   --no-tunnel              do not forward a local port; print the remote URL

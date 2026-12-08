@@ -23,7 +23,7 @@ test('setup installs dsh with npm, starts it and reports every phase in order', 
   assert.equal(connection.url, 'http://127.0.0.1:3080/?token=tok123')
   assert.deepEqual(progress.map(event => event.phase), ['connect', 'trust', 'trust', 'probe', 'probe', 'install', 'configure', 'configure', 'start', 'start', 'ready'])
   const startCommand = state.commands.find(command => command.includes('nohup'))!
-  assert.match(startCommand, /export DSH_HOME='\/home\/dev\/.dsh-remote\/home'/)
+  assert.match(startCommand, /export DSH_HOME='\/home\/dev\/.dsh-outpost\/home'/)
   assert.match(startCommand, /export DEEPSEEK_API_KEY='k'/)
   assert.match(startCommand, /--profile 'web' --no-open --host 127\.0\.0\.1 --port 0/)
 })

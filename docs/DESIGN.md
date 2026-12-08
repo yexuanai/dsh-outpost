@@ -18,7 +18,7 @@ dsh 的 Web/Desktop 默认把 Host（agent loop、工具、会话存储、工作
 2. **本地 agent + 远端执行世界**（`dsh-ssh`）：工具在远端跑，但模型调用、会话、循环在本地；需要给每个工具链装 helper。
 3. **远端跑完整 dsh，本地只负责安装、隧道和显示**：dsh 的 Web 架构本来就是「Host 提供前端 + `/api/remote.mux` WebSocket」，Host 在云端，工作区选择器、终端、文件树自然都在云端，**零工具改动**。
 
-`dsh-remote` 实现第 3 种。它也顺便为第 2 种铺路：同一套探测/安装/摘要校验流程可以直接复用到 `dsh-ssh` 的 helper 安装。
+`dsh-outpost` 实现第 3 种。它也顺便为第 2 种铺路：同一套探测/安装/摘要校验流程可以直接复用到 `dsh-ssh` 的 helper 安装。
 
 ## 状态机
 
@@ -35,14 +35,14 @@ connect ─► trust ─► probe ─┬─ reuse   ─────────�
 | connect | `ssh … true` | 是 |
 | trust | `ssh-keyscan` → `ssh-keygen -lf` → 写入 known_hosts | 是（已信任则跳过） |
 | probe | 一段 POSIX 脚本，只读 | 是 |
-| install | `npm install --global --prefix ~/.dsh-remote`，或 stdin 上传 + `sha256sum -c` + `mv` | 是 |
+| install | `npm install --global --prefix ~/.dsh-outpost`，或 stdin 上传 + `sha256sum -c` + `mv` | 是 |
 | configure | `mkdir -p $DSH_HOME` | 是 |
 | start | `nohup dsh web --no-open --host 127.0.0.1 --port 0 …`，轮询日志中的启动 URL | 是（已在运行则直接返回） |
 | tunnel | `ssh -N -L 127.0.0.1:<local>:127.0.0.1:<remote>` | 是 |
 
 ## 关键决策
 
-### 为什么安装到 `~/.dsh-remote` 而不是全局
+### 为什么安装到 `~/.dsh-outpost` 而不是全局
 
 - 不需要 root；不污染系统 Node/npm；不同版本的 dsh 与本工具的状态互不干扰。
 - `npm --global --prefix <dir>` 会把可执行文件放在 `<dir>/bin/dsh`，`PATH` 不需要改。

@@ -1,5 +1,5 @@
 /**
- * Public types of `dsh-remote`.
+ * Public types of `dsh-outpost`.
  *
  * This file contains only types; runtime code lives in the sibling modules.
  */
@@ -129,7 +129,7 @@ export interface SetupOptions {
   executablePath?: string | undefined
   /** Environment variables for the remote dsh process, such as `DEEPSEEK_API_KEY`. */
   env?: Record<string, string> | undefined
-  /** Remote Harness home directory; defaults to `~/.dsh-remote/home`. */
+  /** Remote Harness home directory; defaults to `~/.dsh-outpost/home`. */
   dshHome?: string | undefined
   /** Remote port for the dsh web server; `0` picks a free one. */
   remotePort?: number | undefined

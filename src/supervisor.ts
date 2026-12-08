@@ -25,7 +25,7 @@ export interface RemotePaths {
 
 /** Build the remote paths under the SSH user's home. */
 export function remotePaths(home: string, name: string, dshHome?: string | undefined): RemotePaths {
-  const base = `${home.replace(/\/$/, '')}/.dsh-remote`
+  const base = `${home.replace(/\/$/, '')}/.dsh-outpost`
   const runDir = `${base}/run/${safeName(name)}`
   return {
     dshHome: dshHome ?? `${base}/home`,

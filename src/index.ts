@@ -1,16 +1,16 @@
 /**
- * `dsh-remote`: provision a DeepSeek Harness runtime on a remote POSIX host
+ * `dsh-outpost`: provision a DeepSeek Harness runtime on a remote POSIX host
  * over SSH and connect to it from the local machine.
  *
  * @example
  * ```ts
- * import { RemoteSetup, SshClient } from 'dsh-remote'
+ * import { RemoteSetup, SshClient } from 'dsh-outpost'
  * const ssh = new SshClient({ host: 'cloud', knownHostsFile: './known_hosts', acceptUnknownHost: true })
  * const setup = new RemoteSetup(ssh, progress => console.error(`[${progress.phase}] ${progress.message}`))
  * const connection = await setup.setup({ version: '0.2.3-alpha.4', env: { DEEPSEEK_API_KEY } })
  * console.log(connection.localUrl)
  * ```
- * @module dsh-remote
+ * @module dsh-outpost
  */
 
 export { RemoteError, assertArgument, type RemoteErrorCode } from './errors.ts'

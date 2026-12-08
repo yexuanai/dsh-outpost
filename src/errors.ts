@@ -1,4 +1,4 @@
-/** Stable error codes of dsh-remote. */
+/** Stable error codes of dsh-outpost. */
 export type RemoteErrorCode =
   | 'SSH_FAILED'
   | 'HOST_KEY_UNTRUSTED'

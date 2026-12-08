@@ -15,7 +15,7 @@ import type { Connection, ProbeReport, RemoteEndpoint, SetupOptions, SetupProgre
 export interface ConnectOptions {
   /** Environment of the remote dsh process; `connect` passes it only when it must start dsh. */
   env?: Record<string, string> | undefined
-  /** Remote Harness home; defaults to `~/.dsh-remote/home`. */
+  /** Remote Harness home; defaults to `~/.dsh-outpost/home`. */
   dshHome?: string | undefined
   /** Remote port; `0` lets dsh pick one. */
   remotePort?: number | undefined

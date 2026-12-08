@@ -18,7 +18,7 @@ test('parseProbe reports a host without dsh as install', () => {
 })
 
 test('parseProbe decides reuse, upgrade and blocked from the installed version', () => {
-  const dsh = (version: string) => line({ dshPath: '/home/dev/.dsh-remote/bin/dsh', dshVersion: `dsh ${version}\n` })
+  const dsh = (version: string) => line({ dshPath: '/home/dev/.dsh-outpost/bin/dsh', dshVersion: `dsh ${version}\n` })
   assert.equal(parseProbe(dsh('0.2.3-alpha.4'), '0.2.3-alpha.4').action, 'reuse')
   assert.equal(parseProbe(dsh('0.2.3-alpha.3'), '0.2.3-alpha.4').action, 'upgrade')
   assert.equal(parseProbe(dsh('0.2.4'), '0.2.3-alpha.4').action, 'blocked')

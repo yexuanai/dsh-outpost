@@ -13,7 +13,7 @@ import type { ProbeReport } from './types.ts'
 export const DSH_NODE_RANGE = '^24.22.3 || >=26.13.1'
 
 /** Remote installation prefix, relative to the SSH user's home directory. */
-export const DEFAULT_INSTALL_DIR = '.dsh-remote'
+export const DEFAULT_INSTALL_DIR = '.dsh-outpost'
 
 /** Platforms the SSH tooling and dsh runtime support as a remote endpoint. */
 export const SUPPORTED_PLATFORMS: ReadonlySet<string> = new Set(['linux', 'darwin'])

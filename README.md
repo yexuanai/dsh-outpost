@@ -1,8 +1,8 @@
-# dsh-remote
+# dsh-outpost
 
 **Connect to a DeepSeek Harness ([dsh](https://github.com/deepseek-ai/deepseek-harness)) that runs on a remote host — with a setup step that installs it when it is missing.**
 
-`dsh-remote` 在你的本地机器上运行，通过 SSH 完成三件事：
+`dsh-outpost` 在你的本地机器上运行，通过 SSH 完成三件事：
 
 1. **探测**远端主机：平台、架构、Node 版本、是否已有 dsh 以及版本。
 2. **安装**缺失或过旧的 dsh（有 Node 用 `npm`，没有 Node 上传自包含可执行文件），全程不需要 root。
@@ -17,10 +17,10 @@
 要求：Node.js ≥ 22.18（直接运行 TypeScript 源码，无需构建步骤），本机有 OpenSSH 客户端（`ssh`、`ssh-keygen`、`ssh-keyscan`）。
 
 ```sh
-npm install -g dsh-remote        # 发布后
+npm install -g dsh-outpost        # 发布后
 # 或从源码
-git clone https://github.com/your-name/dsh-remote.git
-cd dsh-remote && npm link
+git clone https://github.com/yexuanai/dsh-outpost.git
+cd dsh-outpost && npm link
 ```
 
 远端主机要求：Linux 或 macOS，SSH 公钥或 agent 认证（`BatchMode`，不会弹出密码提示）。
@@ -29,14 +29,14 @@ cd dsh-remote && npm link
 
 ```sh
 # 首次：探测 → 安装 → 启动 → 连接（未知主机会要求你确认指纹）
-dsh-remote setup my-cloud --accept-new-host --env DEEPSEEK_API_KEY=sk-...
+dsh-outpost setup my-cloud --accept-new-host --env DEEPSEEK_API_KEY=sk-...
 
 # 再次连接：复用已运行的实例（没有则启动）
-dsh-remote connect my-cloud --open
+dsh-outpost connect my-cloud --open
 
 # 查看状态 / 停止远端 dsh
-dsh-remote status my-cloud
-dsh-remote stop my-cloud
+dsh-outpost status my-cloud
+dsh-outpost stop my-cloud
 ```
 
 `setup` 的进度输出在 stderr，最后在 stdout 打印一行 JSON，方便脚本消费：
@@ -60,18 +60,18 @@ dsh-remote stop my-cloud
 
 ### 远端没有 Node？
 
-默认安装方式是 `npm install --global --prefix ~/.dsh-remote @deepseek-ai/dsh@<version>`，需要远端 Node `^24.22.3 || >=26.13.1`。没有合适 Node 时：
+默认安装方式是 `npm install --global --prefix ~/.dsh-outpost @deepseek-ai/dsh@<version>`，需要远端 Node `^24.22.3 || >=26.13.1`。没有合适 Node 时：
 
 ```sh
-dsh-remote setup my-cloud --method executable --executable ./dsh-sea-linux-x64
+dsh-outpost setup my-cloud --method executable --executable ./dsh-sea-linux-x64
 ```
 
-文件经 SSH 标准输入上传，远端校验 SHA-256 后原子发布到 `~/.dsh-remote/bin/dsh`。自包含可执行文件可参考 dsh 仓库为 Python SDK 产出的 SEA 单文件（`scripts/build-exe-for-python-sdk.ts`）。
+文件经 SSH 标准输入上传，远端校验 SHA-256 后原子发布到 `~/.dsh-outpost/bin/dsh`。自包含可执行文件可参考 dsh 仓库为 Python SDK 产出的 SEA 单文件（`scripts/build-exe-for-python-sdk.ts`）。
 
 ## 它做了什么
 
 ```
-本地                                               远端 (~/.dsh-remote/)
+本地                                               远端 (~/.dsh-outpost/)
 ─────                                              ──────────────────────
 [connect] ssh BatchMode 真值测试            ──►    可达性
 [trust]   ssh-keyscan → 指纹确认 → known_hosts
@@ -87,7 +87,7 @@ dsh-remote setup my-cloud --method executable --executable ./dsh-sea-linux-x64
 ## 作为库使用
 
 ```ts
-import { RemoteSetup, SshClient } from 'dsh-remote'
+import { RemoteSetup, SshClient } from 'dsh-outpost'
 
 const ssh = new SshClient({ host: 'my-cloud', knownHostsFile: './known_hosts', hostKeys: ['SHA256:…'] })
 const setup = new RemoteSetup(ssh, p => console.error(`[${p.phase}] ${p.message}`))
@@ -132,7 +132,7 @@ npm start -- help
 
 ## English
 
-`dsh-remote` provisions a DeepSeek Harness runtime on a remote Linux/macOS host over SSH — probing it, installing dsh when missing (npm, or an uploaded self-contained executable for hosts without Node), starting `dsh web` under `nohup`, and opening a local port forward — so the whole agent runs remotely while your machine is a thin client. Zero runtime dependencies; runs its TypeScript source directly on Node ≥ 22.18. See [docs/DESIGN.md](docs/DESIGN.md) for the architecture and [the dsh repository](https://github.com/deepseek-ai/deepseek-harness) for the runtime itself.
+`dsh-outpost` provisions a DeepSeek Harness runtime on a remote Linux/macOS host over SSH — probing it, installing dsh when missing (npm, or an uploaded self-contained executable for hosts without Node), starting `dsh web` under `nohup`, and opening a local port forward — so the whole agent runs remotely while your machine is a thin client. Zero runtime dependencies; runs its TypeScript source directly on Node ≥ 22.18. See [docs/DESIGN.md](docs/DESIGN.md) for the architecture and [the dsh repository](https://github.com/deepseek-ai/deepseek-harness) for the runtime itself.
 
 ## License
 
