@@ -1,0 +1,51 @@
+{
+  "name": "dsh-remote",
+  "version": "0.1.0",
+  "description": "Provision a DeepSeek Harness (dsh) runtime on a remote POSIX host over SSH, then connect to it from your local machine.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "dsh-remote": "./bin/dsh-remote.mjs"
+  },
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "files": [
+    "src",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node bin/dsh-remote.mjs",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "test:inprocess": "node --test --test-isolation=none \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  },
+  "keywords": [
+    "deepseek",
+    "harness",
+    "dsh",
+    "ssh",
+    "remote",
+    "agent"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-name/dsh-remote.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-name/dsh-remote/issues"
+  }
+}

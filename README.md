@@ -1,0 +1,139 @@
+# dsh-remote
+
+**Connect to a DeepSeek Harness ([dsh](https://github.com/deepseek-ai/deepseek-harness)) that runs on a remote host — with a setup step that installs it when it is missing.**
+
+`dsh-remote` 在你的本地机器上运行，通过 SSH 完成三件事：
+
+1. **探测**远端主机：平台、架构、Node 版本、是否已有 dsh 以及版本。
+2. **安装**缺失或过旧的 dsh（有 Node 用 `npm`，没有 Node 上传自包含可执行文件），全程不需要 root。
+3. **启动**远端 `dsh web`、建立本地端口转发，给你一个可以在浏览器里打开的本地 URL。
+
+之后整个 agent —— 模型调用、工具执行、会话存储、工作区文件系统 —— 都运行在远端；本地只是瘦客户端。关掉笔记本，远端的 dsh 继续运行，下次 `connect` 即可回到同一个实例。
+
+[English](#english) | 中文
+
+## 安装
+
+要求：Node.js ≥ 22.18（直接运行 TypeScript 源码，无需构建步骤），本机有 OpenSSH 客户端（`ssh`、`ssh-keygen`、`ssh-keyscan`）。
+
+```sh
+npm install -g dsh-remote        # 发布后
+# 或从源码
+git clone https://github.com/your-name/dsh-remote.git
+cd dsh-remote && npm link
+```
+
+远端主机要求：Linux 或 macOS，SSH 公钥或 agent 认证（`BatchMode`，不会弹出密码提示）。
+
+## 快速开始
+
+```sh
+# 首次：探测 → 安装 → 启动 → 连接（未知主机会要求你确认指纹）
+dsh-remote setup my-cloud --accept-new-host --env DEEPSEEK_API_KEY=sk-...
+
+# 再次连接：复用已运行的实例（没有则启动）
+dsh-remote connect my-cloud --open
+
+# 查看状态 / 停止远端 dsh
+dsh-remote status my-cloud
+dsh-remote stop my-cloud
+```
+
+`setup` 的进度输出在 stderr，最后在 stdout 打印一行 JSON，方便脚本消费：
+
+```json
+{
+  "pid": 4242,
+  "port": 3080,
+  "url": "http://127.0.0.1:3080/?token=tok123",
+  "token": "tok123",
+  "localPort": 52341,
+  "localUrl": "http://127.0.0.1:52341/?token=tok123"
+}
+```
+
+打开 `localUrl` 即是运行在云端的 dsh Web UI。
+
+### 主机密钥信任
+
+与 `dsh-environment-ssh` 的做法一致：**已知主机密钥永不自动重新信任**。新主机要么用 `--host-key SHA256:...` 固定指纹，要么显式 `--accept-new-host`（首次信任，指纹会写入 `--known-hosts` 文件）。默认不信任任何未知主机。
+
+### 远端没有 Node？
+
+默认安装方式是 `npm install --global --prefix ~/.dsh-remote @deepseek-ai/dsh@<version>`，需要远端 Node `^24.22.3 || >=26.13.1`。没有合适 Node 时：
+
+```sh
+dsh-remote setup my-cloud --method executable --executable ./dsh-sea-linux-x64
+```
+
+文件经 SSH 标准输入上传，远端校验 SHA-256 后原子发布到 `~/.dsh-remote/bin/dsh`。自包含可执行文件可参考 dsh 仓库为 Python SDK 产出的 SEA 单文件（`scripts/build-exe-for-python-sdk.ts`）。
+
+## 它做了什么
+
+```
+本地                                               远端 (~/.dsh-remote/)
+─────                                              ──────────────────────
+[connect] ssh BatchMode 真值测试            ──►    可达性
+[trust]   ssh-keyscan → 指纹确认 → known_hosts
+[probe]   POSIX 脚本输出一行 JSON          ──►    uname / node -v / dsh --version / systemctl
+[install] npm --prefix 安装，或 stdin 上传  ──►    bin/dsh
+[start]   nohup dsh web --port 0 ...       ──►    run/<name>/{web.log,pid,runtime.json}
+[tunnel]  ssh -N -L 127.0.0.1:<l>:127.0.0.1:<r>
+[ready]   打印 localUrl
+```
+
+设计细节见 [docs/DESIGN.md](docs/DESIGN.md)。
+
+## 作为库使用
+
+```ts
+import { RemoteSetup, SshClient } from 'dsh-remote'
+
+const ssh = new SshClient({ host: 'my-cloud', knownHostsFile: './known_hosts', hostKeys: ['SHA256:…'] })
+const setup = new RemoteSetup(ssh, p => console.error(`[${p.phase}] ${p.message}`))
+const c = await setup.setup({ version: '0.2.3-alpha.4', env: { DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY! } })
+console.log(c.localUrl)
+```
+
+## 安全说明
+
+- 远端 `dsh web` 只监听远端的 `127.0.0.1`，本地转发也只绑定 `127.0.0.1`；不暴露公网端口。启动令牌只经 SSH 通道传递。
+- 环境变量（例如 API key）以单引号形式写入远端启动脚本，通过 SSH 执行，不落盘到远端日志；但远端进程环境中可见（`ps eww` 等），这是任何环境变量方案的共同限制。
+- 远端 dsh 自身的凭据文件（`$DSH_HOME/.credentials.yaml`）是明文，由 dsh 而非本工具决定。
+- 本工具不会自动降级已安装的更新版本 dsh，也不会覆盖被识别为「不同协议/异常」的安装；需要人工介入时会报 `DSH_VERSION_BLOCKED`。
+
+## 已知限制
+
+- 远端仅支持 Linux / macOS（与 dsh 的 SSH 工具链一致），本地可以是 Windows。
+- 守护方式是 `nohup` 后台进程，没有 systemd 单元或自动重启；主机重启后需要重新 `connect`（它会重新启动）。
+- 没有断线重连：本地转发断开后重新执行 `connect`。
+- 版本必须与本地 `--version` 一致才复用；远端版本更新时拒绝降级。
+- 不负责安装 Node；没有合适 Node 时请用 `--method executable`。
+
+## 路线图
+
+- [ ] Desktop 集成：在 `apps/desktop` 的 `host-process` 里增加「远程 Host」策略，设置页加「连接云端」向导
+- [ ] systemd user unit 守护（可选）
+- [ ] 从 dsh 构建产物自动获取对应平台的 SEA 可执行文件
+- [ ] 为 `dsh-ssh`（本地 agent + 远端执行世界）提供同一套 provisioning
+- [ ] Windows 远端（需要不同的安装与守护策略）
+
+## 开发
+
+```sh
+npm test              # node --test，34 个用例，无需构建
+npm run typecheck     # tsc --noEmit（需要 devDependencies）
+npm start -- help
+```
+
+代码零运行时依赖；所有远端命令都经 POSIX 单引号转义；测试用一个脚本化的假 SSH 主机覆盖整条 setup 链路（`tests/fake-host.ts`）。
+
+贡献前请阅读 [docs/DESIGN.md](docs/DESIGN.md)，并保持：新增远端命令必须有对应假主机用例；任何写入远端的操作必须幂等、可重试。
+
+## English
+
+`dsh-remote` provisions a DeepSeek Harness runtime on a remote Linux/macOS host over SSH — probing it, installing dsh when missing (npm, or an uploaded self-contained executable for hosts without Node), starting `dsh web` under `nohup`, and opening a local port forward — so the whole agent runs remotely while your machine is a thin client. Zero runtime dependencies; runs its TypeScript source directly on Node ≥ 22.18. See [docs/DESIGN.md](docs/DESIGN.md) for the architecture and [the dsh repository](https://github.com/deepseek-ai/deepseek-harness) for the runtime itself.
+
+## License
+
+[MIT](LICENSE)
