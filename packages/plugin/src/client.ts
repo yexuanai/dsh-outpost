@@ -1,7 +1,8 @@
 /**
- * The outpost plugin's browser half: registers its settings page into the
- * Plugins page while the Host serves the `outpost` row, and drives the
- * `outpost` Remote namespace for probe, setup, connect and stop.
+ * The outpost plugin's browser half: mounts its Remote contribution, then
+ * registers its settings page into the Plugins page while the Host serves the
+ * `outpost` row, driving the `outpost` Remote namespace for probe, setup,
+ * connect and stop.
  */
 // Type-only: the ctx.locale Context merge.
 import type {} from '@deepseek-ai/dsh-client-locale/client'
@@ -17,6 +18,9 @@ import type {} from 'dsh-outpost-plugin/remote'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { OutpostProgressFrame } from 'dsh-outpost-plugin/types'
+// The generated Remote contribution; the client bundle carries it because the
+// module system serves only a package's /client entry.
+import TYPERT_REMOTE from '../lib/typert.remote-client.js'
 import { OutpostCard, type OutpostCardFace } from './client/OutpostCard.tsx'
 import type { OutpostConnectionView } from './client/view.ts'
 import { en, zh, type OutpostLocaleKey } from './client/locales.ts'
@@ -34,7 +38,7 @@ export const NS = 'outpost'
 const ROW = 'outpost'
 
 /** Required services (cordis fiber inject). */
-export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.outpost']
+export const inject = ['slots', 'locale', 'configForms', 'remote', 'typert']
 
 /** The last frame of `setup`: the running remote dsh. */
 export interface OutpostConnectedFrame {
@@ -51,17 +55,21 @@ function unwrapRemote<T>(result: Promise<RemoteResult<T>>): Promise<T> {
 }
 
 /**
- * Mount the outpost settings page while the Host serves its row.
+ * Mount the outpost Remote namespace and its settings page.
  * @param ctx - the browser plugin context.
  */
 export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'dsh-outpost: dictionaries')
+  ctx.effect(() => ctx.remote.$mount(TYPERT_REMOTE), 'dsh-outpost: remote namespace')
   const { remote } = ctx
-  const form = ctx.configForms.get(ROW)
   const face: OutpostCardFace = {
-    outpost: remote.outpost,
+    // Read at call time: the namespace exists once the mount above settles.
+    get outpost() {
+      return remote.outpost
+    },
     addHost(host) {
+      const form = ctx.configForms.get(ROW)
       return unwrapRemote(remote.outpost.list()).then(hosts =>
         form.mutate([{ op: 'set', path: ['hosts', String(hosts.length)], value: host }]))
     },

@@ -9,12 +9,14 @@ const ctxDouble = {
   locale: { bind: () => k => k, register: () => () => {} },
   configForms: { whileServed: (ns, cb) => cb(new Set(ns)), get: () => ({ mutate: async () => true }) },
   slots: { inject: (slot, fn) => fn(), register: entry => registered.push(entry) },
-  remote: { outpost: {}, $stream: () => ({}) },
+  remote: { outpost: { list: () => Promise.resolve({ ok: true, value: [] }) }, $stream: () => ({}), $mount: async () => () => {} },
 }
 const requires = {
   react: { useState: v => [v, () => {}], useCallback: f => f, useEffect: () => {} },
   'react/jsx-runtime': { jsx: () => null, jsxs: () => null },
   '@deepseek-ai/dsh-client-ui-primitives': { Button: () => null, Input: () => null, Tag: () => null },
+  '@deepseek-ai/dsh-typert-protocol': { createTypertRemoteInfo: () => ({ descriptors: [] }), isTypertRemoteMethod: () => false },
+  zod: { z: {} },
 }
 vm.runInNewContext(readFileSync(process.argv[2], 'utf8'), { window: { __ModuleLoader__: { load: m => { manifest = m } } }, console })
 const exported = manifest.factory(id => {
