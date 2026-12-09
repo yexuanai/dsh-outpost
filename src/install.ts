@@ -14,6 +14,9 @@ import { DEFAULT_INSTALL_DIR } from './probe.ts'
 import type { SshClient } from './ssh.ts'
 import type { InstallOptions } from './types.ts'
 
+/** Deadline of one install; npm downloads the whole dsh dependency tree. */
+export const INSTALL_TIMEOUT_MS = 600_000
+
 /** Default npm registry. */
 export const DEFAULT_REGISTRY = 'https://registry.npmjs.org'
 
@@ -31,15 +34,22 @@ export function remoteDshPath(home: string, installDir?: string | undefined): st
 export async function installWithNpm(ssh: SshClient, options: InstallOptions, home: string): Promise<string> {
   assertArgument(options.version.trim() !== '', 'install version is required')
   const installDir = options.installDir ?? DEFAULT_INSTALL_DIR
+  // A chosen Node supplies npm and is recorded so later starts find it before the PATH's Node.
+  const nodeSetup = options.nodePath === undefined
+    ? ''
+    : `NODE_DIR=$(dirname ${shq(options.nodePath)})\nexport PATH="$NODE_DIR:$PATH"\nprintf 'export PATH=%s:$PATH\\n' "$NODE_DIR" > "$PREFIX/env.sh"\nNPM="$NODE_DIR/npm"`
+  const npmLiteral = options.nodePath === undefined ? shq(options.npmPath ?? 'npm') : ''
   const script = remoteScript(`
 PREFIX="$HOME/${installDir.replace(/^\/|\/$/g, '')}"
-NPM=${shq(options.npmPath ?? 'npm')}
+${nodeSetup}
+${npmLiteral === '' ? '' : `NPM=${npmLiteral}`}
 mkdir -p "$PREFIX"
+${nodeSetup}
 "$NPM" install --global --prefix "$PREFIX" --no-audit --no-fund --loglevel=error --registry ${shq(options.registry ?? DEFAULT_REGISTRY)} ${shq(`@deepseek-ai/dsh@${options.version}`)}
 test -x "$PREFIX/bin/dsh"
 "$PREFIX/bin/dsh" --version
 `)
-  const result = await ssh.run(script)
+  const result = await ssh.run(script, { timeoutMs: INSTALL_TIMEOUT_MS })
   if (result.code !== 0) {
     throw new RemoteError('INSTALL_FAILED', `npm could not install dsh ${options.version}`, { stderr: result.stderr.trim() })
   }
@@ -65,7 +75,7 @@ chmod 755 "$TMP"
 mv -f "$TMP" ${shq(`${dir}/dsh`)}
 ${shq(`${dir}/dsh`)} --version
 `)
-  const result = await ssh.run(script, { stdin: bytes })
+  const result = await ssh.run(script, { stdin: bytes, timeoutMs: INSTALL_TIMEOUT_MS })
   if (result.code !== 0) {
     throw new RemoteError('INSTALL_FAILED', 'the uploaded executable failed verification or execution', { stderr: result.stderr.trim() })
   }

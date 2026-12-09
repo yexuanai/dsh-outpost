@@ -93,10 +93,12 @@ export async function startRemote(ssh: SshClient, options: StartOptions): Promis
     .map(([key, value]) => `export ${key}=${shq(value)}`)
     .join('\n')
   const args = [`--profile ${shq(options.profile)}`, '--no-open', '--host 127.0.0.1', `--port ${options.port}`].join(' ')
+  const prefix = `${options.dshPath.replace(/\/bin\/[^/]+$/, '')}`
   const script = remoteScript(`
 mkdir -p ${shq(paths.runDir)} ${shq(paths.dshHome)}
 if [ -f ${shq(paths.pidFile)} ] && kill -0 "$(cat ${shq(paths.pidFile)})" 2>/dev/null; then cat ${shq(paths.runtimeFile)}; exit 0; fi
 rm -f ${shq(paths.runtimeFile)}
+if [ -f ${shq(`${prefix}/env.sh`)} ]; then . ${shq(`${prefix}/env.sh`)}; fi
 ${exports}
 nohup ${shq(options.dshPath)} ${args} >${shq(paths.logFile)} 2>&1 </dev/null &
 echo $! > ${shq(paths.pidFile)}

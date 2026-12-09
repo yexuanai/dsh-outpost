@@ -21,7 +21,7 @@ test('setup installs dsh with npm, starts it and reports every phase in order', 
   assert.equal(connection.port, 3080)
   assert.equal(connection.token, 'tok123')
   assert.equal(connection.url, 'http://127.0.0.1:3080/?token=tok123')
-  assert.deepEqual(progress.map(event => event.phase), ['connect', 'trust', 'trust', 'probe', 'probe', 'install', 'configure', 'configure', 'start', 'start', 'ready'])
+  assert.deepEqual(progress.map(event => event.phase), ['trust', 'trust', 'connect', 'probe', 'probe', 'install', 'configure', 'configure', 'start', 'start', 'ready'])
   const startCommand = state.commands.find(command => command.includes('nohup'))!
   assert.match(startCommand, /export DSH_HOME='\/home\/dev\/.dsh-outpost\/home'/)
   assert.match(startCommand, /export DEEPSEEK_API_KEY='k'/)
@@ -84,7 +84,7 @@ test('connect starts dsh only when nothing runs, and stop reports what it did', 
   assert.equal(status.report.dshVersion, '0.2.3-alpha.4')
 })
 
-test('an unreachable host fails in the connect phase', async () => {
+test('an unreachable host fails in the connect phase, after its key was scanned', async () => {
   const { setup, progress } = harness(fakeHost({ unreachable: true }))
   await assert.rejects(setup.setup({ version: '1.0.0', tunnel: false }),
     (error: unknown) => error instanceof RemoteError && error.code === 'SSH_FAILED' && typeof error.detail?.hint === 'string')

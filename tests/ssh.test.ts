@@ -14,6 +14,8 @@ test('baseArgv is non-interactive, strict, and carries the destination options',
   assert.deepEqual(argv.slice(0, 5), ['ssh', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes'])
   assert.ok(argv.includes('ConnectTimeout=5'))
   assert.ok(argv.includes('ClearAllForwardings=yes'))
+  assert.ok(client.baseArgv('forward').includes('ControlMaster=auto') || !argv.includes('ControlMaster=auto'))
+  assert.ok(!client.baseArgv('forward').includes('ClearAllForwardings=yes'))
   const at = (flag: string) => argv[argv.indexOf(flag) + 1]
   assert.equal(at('-p'), '2222')
   assert.equal(at('-i'), './key')
@@ -45,6 +47,12 @@ test('scanHostKeys parses one fingerprint per offered key', async () => {
   const keys = await client.scanHostKeys()
   assert.deepEqual(keys.map(key => key.fingerprint).sort(), ['SHA256:AAAA', 'SHA256:BBBB'])
   assert.ok(keys.every(key => key.line.startsWith('host ')))
+})
+
+test('scanHostKeys falls back to an ssh handshake when ssh-keyscan cannot negotiate', async () => {
+  const client = new SshClient({ host: 'box' }, fakeRunner(fakeHost({ keyscanBroken: true })))
+  const keys = await client.scanHostKeys()
+  assert.deepEqual(keys.map(key => key.fingerprint).sort(), ['SHA256:AAAA', 'SHA256:BBBB'])
 })
 
 test('establishTrust accepts a known host without scanning', async () => {

@@ -78,6 +78,8 @@ export interface InstallOptions {
   registry?: string | undefined
   /** Remote npm executable path, for `method: 'npm'`; defaults to `npm` on PATH. */
   npmPath?: string | undefined
+  /** Remote Node executable to use instead of the one on PATH; its directory is recorded for starting dsh. */
+  nodePath?: string | undefined
   /** Local executable to upload, for `method: 'executable'`. */
   executablePath?: string | undefined
   /** Remote installation prefix, relative to the home directory. */
@@ -102,6 +104,8 @@ export interface Connection extends RemoteEndpoint {
   localPort?: number | undefined
   /** Local URL to open in a browser, when a tunnel was opened. */
   localUrl?: string | undefined
+  /** Close the local port forwarding; absent when no tunnel was opened. */
+  close?: (() => Promise<void>) | undefined
 }
 
 /** Named phases of a setup, in execution order. */
@@ -125,7 +129,9 @@ export interface SetupOptions {
   method?: InstallMethod | undefined
   /** npm registry base URL. */
   registry?: string | undefined
-  /** Local executable to upload when `method` is `executable`. */
+  /** Remote Node executable for the probe and the npm install; see `InstallOptions.nodePath`. */
+  nodePath?: string | undefined
+/** Local executable to upload when `method` is `executable`. */
   executablePath?: string | undefined
   /** Environment variables for the remote dsh process, such as `DEEPSEEK_API_KEY`. */
   env?: Record<string, string> | undefined

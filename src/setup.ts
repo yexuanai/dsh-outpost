@@ -45,19 +45,21 @@ export class RemoteSetup {
     return remotePaths(home, name, options.dshHome)
   }
 
-  /** Check SSH reachability and trust the host key. */
+  /** Trust the host key, then check that SSH accepts commands there. */
   async connectTransport(): Promise<void> {
+    // Trust comes first: strict host-key checking refuses the first authenticated
+    // command until the key is recorded, and scanning needs no authentication.
+    this.progress('trust', 'verifying the host key')
+    const keys = await this.ssh.establishTrust()
+    if (keys.length > 0) this.progress('trust', `trusted ${keys.length} new host key(s)`)
     this.progress('connect', `connecting to ${this.ssh.destination}`)
     const probe = await this.ssh.run('true')
     if (probe.code !== 0 || probe.timedOut) {
       throw new RemoteError('SSH_FAILED', `cannot run commands on ${this.ssh.destination}`, {
         stderr: probe.stderr.trim(),
-        hint: 'BatchMode needs key-based authentication; check your SSH configuration and agent',
+        hint: 'BatchMode needs key-based authentication; check your SSH configuration and agent, and pass --identity for a key with a non-default file name',
       })
     }
-    this.progress('trust', 'verifying the host key')
-    const keys = await this.ssh.establishTrust()
-    if (keys.length > 0) this.progress('trust', `trusted ${keys.length} new host key(s)`)
   }
 
   /**
@@ -69,7 +71,7 @@ export class RemoteSetup {
   async setup(options: SetupOptions & ConnectOptions): Promise<Connection> {
     await this.connectTransport()
     this.progress('probe', 'checking the host for Node and dsh')
-    const report = await probeHost(this.ssh, options.version)
+    const report = await probeHost(this.ssh, options.version, options.nodePath)
     this.progress('probe', describeProbe(report), report)
     if (!SUPPORTED_PLATFORMS.has(report.platform)) {
       throw new RemoteError('UNSUPPORTED_PLATFORM', `"${report.platform}" is not a supported remote endpoint`, { platform: report.platform })
@@ -85,7 +87,8 @@ export class RemoteSetup {
         version: options.version,
         method,
         registry: options.registry,
-        npmPath: report.npmPath,
+        npmPath: options.nodePath === undefined ? report.npmPath : undefined,
+        nodePath: options.nodePath,
         executablePath: options.executablePath,
       }
       if (method === 'npm') {
@@ -163,7 +166,7 @@ export class RemoteSetup {
     this.progress('tunnel', `forwarding remote port ${endpoint.port}`)
     const tunnel = await this.openTunnel(endpoint.port)
     this.progress('ready', `connected: ${tunnel.localBaseUrl}`)
-    return { ...endpoint, localPort: tunnel.localPort, localUrl: localUrlFor(tunnel, endpoint.url) }
+    return { ...endpoint, localPort: tunnel.localPort, localUrl: localUrlFor(tunnel, endpoint.url), close: () => tunnel.close() }
   }
 
   private async openTunnel(remotePort: number): Promise<Tunnel> {

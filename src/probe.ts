@@ -4,7 +4,7 @@
  * The script runs under POSIX `sh`, changes nothing, and prints one JSON line.
  */
 import { RemoteError } from './errors.ts'
-import { remoteScript } from './posix.ts'
+import { remoteScript, shq } from './posix.ts'
 import { satisfiesRange } from './semver.ts'
 import type { SshClient } from './ssh.ts'
 import type { ProbeReport } from './types.ts'
@@ -18,15 +18,20 @@ export const DEFAULT_INSTALL_DIR = '.dsh-outpost'
 /** Platforms the SSH tooling and dsh runtime support as a remote endpoint. */
 export const SUPPORTED_PLATFORMS: ReadonlySet<string> = new Set(['linux', 'darwin'])
 
-/** The probe script; placeholders are avoided so it needs no client-side substitution. */
-export const PROBE_SCRIPT = remoteScript(`
+/**
+ * The probe script. `nodePath` names a Node executable to inspect instead of
+ * the one on PATH; the script needs no other client-side substitution.
+ */
+export function probeScript(nodePath?: string | undefined): string {
+  const pick = nodePath === undefined ? 'command -v node 2>/dev/null || true' : `test -x ${shq(nodePath)} && echo ${shq(nodePath)} || true`
+  return remoteScript(`
 HOME_DIR="\${HOME:-}"
 [ -n "$HOME_DIR" ] || { echo "remote shell has no HOME" >&2; exit 3; }
 PLATFORM=$(uname -s | tr '[:upper:]' '[:lower:]')
 ARCH=$(uname -m)
-NODE_PATH=$(command -v node 2>/dev/null || true)
+NODE_PATH=$(${pick})
 NODE_VERSION=
-if [ -n "$NODE_PATH" ]; then NODE_VERSION=$(node -v 2>/dev/null || true); fi
+if [ -n "$NODE_PATH" ]; then NODE_VERSION=$("$NODE_PATH" -v 2>/dev/null || true); fi
 NPM_PATH=$(command -v npm 2>/dev/null || true)
 PREFIX="$HOME_DIR/${DEFAULT_INSTALL_DIR}"
 DSH_PATH=""
@@ -38,6 +43,10 @@ if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/d
 printf '{"home":"%s","platform":"%s","arch":"%s","nodePath":"%s","nodeVersion":"%s","npmPath":"%s","dshPath":"%s","dshVersion":"%s","systemdUser":"%s"}\\n' \\
   "$HOME_DIR" "$PLATFORM" "$ARCH" "$NODE_PATH" "$NODE_VERSION" "$NPM_PATH" "$DSH_PATH" "$DSH_VERSION" "$SYSTEMD"
 `)
+}
+
+/** The probe script for the Node on PATH. */
+export const PROBE_SCRIPT = probeScript()
 
 /** JSON line the probe script prints. */
 interface RawProbe {
@@ -130,7 +139,7 @@ function compareSafe(a: string, b: string): number {
   return pa < pb ? -1 : 1
 }
 
-/** Run the probe on `ssh`. */
-export async function probeHost(ssh: SshClient, wantVersion: string): Promise<ProbeReport> {
-  return parseProbe(await ssh.runChecked(PROBE_SCRIPT), wantVersion)
+/** Run the probe on `ssh`, inspecting `nodePath` instead of the Node on PATH when given. */
+export async function probeHost(ssh: SshClient, wantVersion: string, nodePath?: string | undefined): Promise<ProbeReport> {
+  return parseProbe(await ssh.runChecked(probeScript(nodePath)), wantVersion)
 }

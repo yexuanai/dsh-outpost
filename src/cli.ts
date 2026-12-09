@@ -47,6 +47,7 @@ Setup options:
   --method npm|executable  how to install (default: npm when the host has Node)
   --executable <file>      self-contained dsh build to upload for the executable method
   --registry <url>         npm registry (default https://registry.npmjs.org)
+  --node <path>            remote Node executable to use instead of the one on PATH
 
 Runtime options:
   --env KEY=VALUE          environment variable for the remote dsh (repeatable)
@@ -101,6 +102,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         case '--method': setup.method = requireMethod(value(arg)); break
         case '--executable': setup.executablePath = value(arg); break
         case '--registry': setup.registry = value(arg); break
+        case '--node': setup.nodePath = value(arg); break
         case '--dsh-home': connect.dshHome = value(arg); break
         case '--remote-port': connect.remotePort = requirePort(value(arg)); break
         case '--name': connect.name = value(arg); break
@@ -198,7 +200,22 @@ async function run(argv: readonly string[], io: Io): Promise<number> {
   const connection = args.command === 'setup' ? await setup.setup({ ...args.setup, ...args.connect }) : await setup.connect(args.connect)
   io.out(JSON.stringify(connection, undefined, 2))
   if (args.open && connection.localUrl !== undefined) await openBrowser(connection.localUrl, io)
+  if (connection.close !== undefined) await holdTunnel(connection, io)
   return 0
+}
+
+/**
+ * Keep the process alive while the forwarding is in use, so the browser keeps
+ * its connection; Ctrl+C closes the forwarding and exits.
+ */
+async function holdTunnel(connection: { close: () => Promise<void>; localUrl?: string | undefined }, io: Io): Promise<void> {
+  io.err(`[ready] forwarding stays open until you press Ctrl+C${connection.localUrl === undefined ? '' : ` — open ${connection.localUrl}`}`)
+  await new Promise<void>(resolve => {
+    const stop = (): void => { io.err('\n[ready] closing the forwarding'); resolve() }
+    process.once('SIGINT', stop)
+    process.once('SIGTERM', stop)
+  })
+  await connection.close()
 }
 
 /** Check that the local OpenSSH tools answer. */

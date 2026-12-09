@@ -6,9 +6,11 @@
  */
 import { spawn } from 'node:child_process'
 import { createConnection, createServer } from 'node:net'
-import { appendFile, mkdir } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { appendFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { RemoteError } from './errors.ts'
+import { shq } from './posix.ts'
 import { localRunner, type CommandRunner, type RunOptions, type RunResult } from './runner.ts'
 import type { SshTarget } from './types.ts'
 
@@ -55,16 +57,18 @@ export class SshClient {
    * `ssh` arguments shared by every invocation: non-interactive, strict
    * host-key checking, a deadline, and the user's destination options.
    */
-  baseArgv(): string[] {
+  baseArgv(mode?: { knownHostsFile: string } | 'forward' | undefined): string[] {
     const t = this.target
     const argv = [...(t.ssh ?? ['ssh'])]
-    argv.push('-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes')
+    argv.push('-o', 'BatchMode=yes', '-o', typeof mode === 'object' ? 'StrictHostKeyChecking=no' : 'StrictHostKeyChecking=yes')
     argv.push('-o', `ConnectTimeout=${Math.max(1, Math.ceil((t.connectTimeoutMs ?? DEFAULT_TIMEOUT_MS) / 1000))}`)
-    argv.push('-o', 'ClearAllForwardings=yes')
+    // The user's ssh configuration must not add forwardings of its own, except to the tunnel that owns them.
+    if (mode !== 'forward') argv.push('-o', 'ClearAllForwardings=yes')
     if (t.port !== undefined) argv.push('-p', String(t.port))
     if (t.identityFile !== undefined) argv.push('-i', t.identityFile)
     if (t.configFile !== undefined) argv.push('-F', t.configFile)
-    if (t.knownHostsFile !== undefined) argv.push('-o', `UserKnownHostsFile=${t.knownHostsFile}`)
+    const knownHostsFile = typeof mode === 'object' ? mode.knownHostsFile : t.knownHostsFile
+    if (knownHostsFile !== undefined) argv.push('-o', `UserKnownHostsFile=${knownHostsFile}`)
     // Windows OpenSSH does not support ControlMaster; a socket path there would fail every call.
     if (t.controlPath !== undefined && process.platform !== 'win32') {
       argv.push('-o', 'ControlMaster=auto', '-o', `ControlPath=${t.controlPath}`, '-o', 'ControlPersist=600')
@@ -72,9 +76,12 @@ export class SshClient {
     return argv
   }
 
-  /** Run one remote command; resolves even when the command exits non-zero. */
+  /**
+   * Run one remote command; resolves even when the command exits non-zero.
+   * The command runs under POSIX `sh`, whatever login shell the user has.
+   */
   async run(command: string, options?: RunOptions): Promise<RunResult> {
-    const argv = [...this.baseArgv(), this.destination, command]
+    const argv = [...this.baseArgv(), this.destination, `sh -c ${shq(command)}`]
     const result = await this.runner(argv, { timeoutMs: this.target.connectTimeoutMs ?? DEFAULT_TIMEOUT_MS, ...options })
     if (result.timedOut) {
       throw new RemoteError('SSH_FAILED', `ssh ${this.destination}: timed out`, { stderr: result.stderr })
@@ -91,41 +98,62 @@ export class SshClient {
     return result.stdout
   }
 
-  /** Scan the host's offered public keys without authenticating. */
+  /**
+   * Learn the host's public keys without authenticating. `ssh-keyscan` is
+   * tried first; when it cannot negotiate with the server, an `ssh` handshake
+   * with strict checking disabled records the offered key in a temporary
+   * `known_hosts` file instead. Nothing learned here is trusted yet.
+   */
   async scanHostKeys(): Promise<ScannedHostKey[]> {
     const t = this.target
+    const timeoutMs = t.connectTimeoutMs ?? DEFAULT_TIMEOUT_MS
     const keyscan = [...(t.sshKeyscan ?? ['ssh-keyscan']), '-T', '5', '-t', 'ed25519,ecdsa,rsa']
     if (t.port !== undefined) keyscan.push('-p', String(t.port))
     keyscan.push(t.host)
-    const scan = await this.runner(keyscan, { timeoutMs: t.connectTimeoutMs ?? DEFAULT_TIMEOUT_MS })
-    const lines = scan.stdout.split('\n').map(line => line.trim()).filter(line => line !== '' && !line.startsWith('#'))
+    const scan = await this.runner(keyscan, { timeoutMs })
+    let lines = scan.stdout.split('\n').map(line => line.trim()).filter(line => line !== '' && !line.startsWith('#'))
+    let stderr = scan.stderr.trim()
     if (lines.length === 0) {
-      throw new RemoteError('SSH_FAILED', `ssh-keyscan ${t.host}: no host key offered`, { stderr: scan.stderr.trim() })
+      const handshake = await this.scanThroughHandshake()
+      lines = handshake.lines
+      stderr = [stderr, handshake.stderr].filter(part => part !== '').join('\n')
     }
-    const fingerprints = await this.runner([...(t.sshKeygen ?? ['ssh-keygen']), '-E', 'sha256', '-lf', '-'], { stdin: lines.join('\n') + '\n' })
-    if (fingerprints.code !== 0) {
-      throw new RemoteError('SSH_FAILED', `ssh-keygen ${t.host}: cannot read scanned keys`, { stderr: fingerprints.stderr.trim() })
+    if (lines.length === 0) {
+      throw new RemoteError('SSH_FAILED', `cannot read the host key of ${t.host}`, { stderr })
     }
-    const byLine = new Map<string, ScannedHostKey>()
+    // One fingerprint per line: some `ssh-keygen` builds omit the key type, so lines are never matched by type.
+    const keys: ScannedHostKey[] = []
     for (const line of lines) {
       const [, , keyType] = /^(\S+)\s+(\S+)\s+(\S+)/.exec(line) ?? []
       if (keyType === undefined) continue
-      byLine.set(line, { keyType, fingerprint: '', line })
+      const fingerprint = await this.runner([...(t.sshKeygen ?? ['ssh-keygen']), '-E', 'sha256', '-lf', '-'], { stdin: line + '\n' })
+      const row = /^\d+\s+(SHA256:\S+)\s/.exec(fingerprint.stdout.trim())
+      if (fingerprint.code !== 0 || row === null) {
+        throw new RemoteError('SSH_FAILED', `ssh-keygen ${t.host}: cannot fingerprint the offered ${keyType} key`, { stderr: fingerprint.stderr.trim() })
+      }
+      keys.push({ keyType, fingerprint: row[1]!, line })
     }
-    for (const row of fingerprints.stdout.split('\n')) {
-      const match = /^\d+\s+(SHA256:\S+)\s+(\S+)(?:\s|\(|$)/.exec(row.trim())
-      if (match === null) continue
-      const [, fingerprint, keyType] = match
-      const entry = [...byLine.values()].find(key => key.keyType === keyType && key.fingerprint === '')
-      if (entry !== undefined && fingerprint !== undefined) entry.fingerprint = fingerprint
-    }
-    const keys = [...byLine.values()].filter(key => key.fingerprint !== '')
     if (keys.length === 0) {
-      throw new RemoteError('SSH_FAILED', `ssh-keyscan ${t.host}: no fingerprint could be parsed`, { stderr: fingerprints.stderr.trim() })
+      throw new RemoteError('SSH_FAILED', `ssh-keygen ${t.host}: no key line could be read`, { stderr })
     }
     return keys
   }
 
+  /** Record the offered key through one unauthenticated `ssh` handshake. */
+  private async scanThroughHandshake(): Promise<{ lines: string[]; stderr: string }> {
+    const t = this.target
+    const dir = await mkdtemp(join(tmpdir(), 'dsh-outpost-scan-'))
+    const file = join(dir, 'known_hosts')
+    try {
+      const result = await this.runner([...this.baseArgv({ knownHostsFile: file }), this.destination, 'true'], {
+        timeoutMs: t.connectTimeoutMs ?? DEFAULT_TIMEOUT_MS,
+      })
+      const content = await readFile(file, 'utf8').catch(() => '')
+      return { lines: content.split('\n').map(line => line.trim()).filter(line => line !== ''), stderr: result.stderr.trim() }
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  }
   /**
    * Ensure the host's key is trusted before any authenticated call.
    *
@@ -166,7 +194,7 @@ export class SshClient {
    */
   async openTunnel(remotePort: number): Promise<Tunnel> {
     const localPort = await freeLocalPort()
-    const argv = [...this.baseArgv(), '-o', 'ExitOnForwardFailure=yes', '-N', '-L', `127.0.0.1:${localPort}:127.0.0.1:${remotePort}`, this.destination]
+    const argv = [...this.baseArgv('forward'), '-o', 'ExitOnForwardFailure=yes', '-N', '-L', `127.0.0.1:${localPort}:127.0.0.1:${remotePort}`, this.destination]
     let child: ReturnType<typeof spawn>
     try {
       child = spawn(argv[0]!, argv.slice(1), { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true })

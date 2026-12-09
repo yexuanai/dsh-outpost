@@ -95,6 +95,20 @@ const c = await setup.setup({ version: '0.2.3-alpha.4', env: { DEEPSEEK_API_KEY:
 console.log(c.localUrl)
 ```
 
+## 已验证主机矩阵
+
+| 远端 | Node | dsh | 结果 | 日期 |
+|---|---|---|---|---|
+| WSL2 Ubuntu 22.04（systemd） | 24.23.0（`--node ~/.local/node24/bin/node`） | 0.2.3-alpha.4（npm 安装） | ✅ setup / connect / 隧道 / 令牌换 Cookie 全部通过 | 2026-12-09 |
+
+实测中确认的几点：
+
+- 远端登录 shell 可以是 zsh/bash/dash 任意一种：所有远端脚本都以 `sh -c` 运行。
+- 远端 Node 不在 PATH 上或版本不符时，用 `--node <路径>` 指定；该 Node 的目录会记到远端 `~/.dsh-outpost/env.sh`，之后启动 dsh 自动使用。
+- 本机密钥文件名非默认（如 `id_ed25519_xxx`）时要传 `--identity`，工具以 `BatchMode` 运行、不会提示密码。
+- Windows 自带的 `ssh-keyscan` 较旧，无法与新版 OpenSSH 服务端协商；工具会自动改用 `ssh` 握手读取主机密钥，不需要用户处理。
+- WSL2 开启 `networkingMode=mirrored` 时，请把主机地址写成 `127.0.0.1`，而不是 `hostname -I` 里的内部地址。
+
 ## 安全说明
 
 - 远端 `dsh web` 只监听远端的 `127.0.0.1`，本地转发也只绑定 `127.0.0.1`；不暴露公网端口。启动令牌只经 SSH 通道传递。
