@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "远程 dsh 前哨",
+    "description": "通过 SSH 在远程主机上部署 DeepSeek Harness：探测环境、缺失时安装 dsh、启动并转发本地端口，让整个 agent 运行在远端。在插件配置中添加主机。",
+    "detail": "docs/DETAIL.md"
+  }
+}

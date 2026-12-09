@@ -7,11 +7,7 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { promisify } from 'node:util'
-import { RemoteError } from './errors.ts'
-import { SUPPORTED_PLATFORMS } from './probe.ts'
-import { RemoteSetup, type ConnectOptions } from './setup.ts'
-import { SshClient } from './ssh.ts'
-import type { InstallMethod, SshTarget, SetupOptions } from './types.ts'
+import { RemoteError, SUPPORTED_PLATFORMS, RemoteSetup, SshClient, type ConnectOptions, type InstallMethod, type SshTarget, type SetupOptions } from 'dsh-outpost-core'
 
 /** dsh version installed when the caller does not choose one. */
 export const DEFAULT_DSH_VERSION = '0.2.3-alpha.4'

@@ -4,7 +4,7 @@
  * Every connection runs with `BatchMode` and strict host-key checking, so a
  * missing credential or an untrusted host fails instead of prompting.
  */
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { createConnection, createServer } from 'node:net'
 import { appendFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -37,12 +37,16 @@ export interface ScannedHostKey {
   line: string
 }
 
+/** Starts the forwarding process; tests substitute one that listens locally. */
+export type TunnelSpawner = (argv: readonly string[]) => ChildProcess
+
 /** SSH destination with the resolved local executable paths. */
 export class SshClient {
   readonly target: SshTarget
   private readonly runner: CommandRunner
+  private readonly spawnTunnel: TunnelSpawner
 
-  constructor(target: SshTarget, runner: CommandRunner = localRunner) {
+  constructor(target: SshTarget, runner: CommandRunner = localRunner, spawnTunnel: TunnelSpawner = argv => spawn(argv[0]!, argv.slice(1), { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true })) {
     if (target.host.trim() === '') throw new RemoteError('INVALID_ARGUMENT', 'ssh target needs a host')
     this.target = target
     this.runner = runner
@@ -197,7 +201,7 @@ export class SshClient {
     const argv = [...this.baseArgv('forward'), '-o', 'ExitOnForwardFailure=yes', '-N', '-L', `127.0.0.1:${localPort}:127.0.0.1:${remotePort}`, this.destination]
     let child: ReturnType<typeof spawn>
     try {
-      child = spawn(argv[0]!, argv.slice(1), { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true })
+      child = this.spawnTunnel(argv)
     } catch (error) {
       throw new RemoteError('TUNNEL_FAILED', `ssh ${this.destination}: forwarding could not start (${(error as NodeJS.ErrnoException).code ?? 'error'})`, undefined, { cause: error })
     }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DEFAULT_DSH_VERSION, main, parseArgs, renderError } from '../src/cli.ts'
-import { RemoteError } from '../src/errors.ts'
+import { RemoteError } from 'dsh-outpost-core'
 
 test('parseArgs resolves the setup command with every option family', () => {
   const parsed = parseArgs(['setup', 'cloud', '--user', 'dev', '--port', '2222', '--identity', 'k', '--host-key', 'SHA256:AA', '--host-key', 'SHA256:BB',

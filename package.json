@@ -1,46 +1,28 @@
 {
-  "name": "dsh-outpost",
+  "name": "dsh-outpost-workspace",
   "version": "0.1.0",
-  "description": "Provision a DeepSeek Harness (dsh) runtime on a remote POSIX host over SSH, then connect to it from your local machine.",
+  "private": true,
+  "description": "Provision a DeepSeek Harness (dsh) runtime on a remote POSIX host over SSH and connect to it: core library, CLI and dsh plugin.",
   "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.18"
   },
-  "bin": {
-    "dsh-outpost": "./bin/dsh-outpost.mjs"
-  },
-  "types": "./src/index.ts",
-  "exports": {
-    ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
-    }
-  },
-  "files": [
-    "src",
-    "bin",
-    "README.md",
-    "LICENSE"
+  "workspaces": [
+    "packages/core",
+    "packages/cli",
+    "packages/plugin"
   ],
   "scripts": {
-    "start": "node bin/dsh-outpost.mjs",
-    "test": "node --test \"tests/**/*.test.ts\"",
-    "test:inprocess": "node --test --test-isolation=none \"tests/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "test": "node --test \"packages/core/tests/**/*.test.ts\" \"packages/cli/tests/**/*.test.ts\"",
+    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/cli/tsconfig.json && tsc -p packages/plugin/tsconfig.json",
+    "build": "npm run build --workspaces --if-present",
+    "outpost": "node packages/cli/bin/dsh-outpost.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0"
   },
-  "keywords": [
-    "deepseek",
-    "harness",
-    "dsh",
-    "ssh",
-    "remote",
-    "agent"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/yexuanai/dsh-outpost.git"

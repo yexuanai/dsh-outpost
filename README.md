@@ -132,15 +132,47 @@ console.log(c.localUrl)
 - [ ] 为 `dsh-ssh`（本地 agent + 远端执行世界）提供同一套 provisioning
 - [ ] Windows 远端（需要不同的安装与守护策略）
 
+## 仓库结构
+
+```
+packages/core     dsh-outpost-core    核心库：探测 / 安装 / 启动 / 隧道（零依赖）
+packages/cli     dsh-outpost         命令行 dsh-outpost
+packages/plugin  dsh-outpost-plugin   DeepSeek Harness 插件（Host 服务，Remote: probe/setup/connect/status/stop）
+```
+
+### 作为 dsh 插件安装（Host 半边）
+
+插件给 dsh 的 Web/Desktop 增加一个 `outpost` Remote 服务，供设置页或第三方 UI 调用。在 dsh 的 **Plugins → Add plugin** 中选择本地目录 `packages/plugin`（需先 `npm run build --workspace dsh-outpost-core && npm run build --workspace dsh-outpost-plugin`），或在 profile 中安装 `dsh-outpost-plugin` 包。主机在插件配置里声明：
+
+```yaml
+- id: outpost
+  name: 'dsh-outpost-plugin'
+  config:
+    hosts:
+      - id: wsl
+        host: 127.0.0.1
+        user: syx
+        identityFile: ~/.ssh/id_ed25519_yexuanai
+        knownHostsFile: ~/.dsh-outpost/known_hosts
+        acceptUnknownHost: true
+        nodePath: ~/.local/node24/bin/node
+        env:
+          DEEPSEEK_API_KEY: !!js process.env.DEEPSEEK_API_KEY
+```
+
+对应的客户端 UI（设置页「云端主机」卡片）是下一阶段的工作。
+
 ## 开发
 
 ```sh
-npm test              # node --test，34 个用例，无需构建
-npm run typecheck     # tsc --noEmit（需要 devDependencies）
-npm start -- help
+npm install          # 安装工作区依赖（typescript、插件的 dsh 依赖）
+npm run build        # core → lib，plugin → lib + Typert 产物
+npm test             # core + cli 测试（node --test，无需插件依赖）
+npm run typecheck    # 三个包的 tsc --noEmit
+npm run outpost -- help
 ```
 
-代码零运行时依赖；所有远端命令都经 POSIX 单引号转义；测试用一个脚本化的假 SSH 主机覆盖整条 setup 链路（`tests/fake-host.ts`）。
+代码零运行时依赖；所有远端命令都经 POSIX 单引号转义；测试用一个脚本化的假 SSH 主机覆盖整条 setup 链路（`packages/core/tests/fake-host.ts`），插件另有经真实 Typert 注册表挂载的组合测试。
 
 贡献前请阅读 [docs/DESIGN.md](docs/DESIGN.md)，并保持：新增远端命令必须有对应假主机用例；任何写入远端的操作必须幂等、可重试。
 

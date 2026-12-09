@@ -1,0 +1,6 @@
+# dsh-outpost bundle patch: inserts the Host service row over the profile root.
+- insert:
+    - id: outpost
+      name: 'dsh-outpost-plugin'
+      config:
+        hosts: []

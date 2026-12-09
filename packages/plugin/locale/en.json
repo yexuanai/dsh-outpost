@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Remote dsh outposts",
+    "description": "Provisions a DeepSeek Harness runtime on a remote host over SSH — probing it, installing dsh when missing, starting it and forwarding a local port — so the whole agent runs remotely. Add hosts in the plugin's configuration.",
+    "detail": "docs/DETAIL.md"
+  }
+}

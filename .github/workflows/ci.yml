@@ -19,5 +19,19 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm install
-      - run: npx tsc --noEmit
+      - run: npm run build --workspace dsh-outpost-core
+      - run: npx tsc -p packages/core/tsconfig.json
+      - run: npx tsc -p packages/cli/tsconfig.json
       - run: npm test
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm run build --workspace dsh-outpost-core
+      - run: npm run build --workspace dsh-outpost-plugin
+      - run: npx tsc -p packages/plugin/tsconfig.json
+      - run: npm run test --workspace dsh-outpost-plugin
