@@ -29,6 +29,8 @@ Each entry under `hosts` describes one remote host:
 
 Every connection runs with `BatchMode`, strict host-key checking and no interactive authentication. A host whose key is not trusted is refused; its key is never re-trusted automatically after a change.
 
+Edits to `hosts` made through Settings or a profile patch persist in the profile's `cordis.patch.yml`, like every dsh plugin configuration, and apply through configuration reload.
+
 ## Limitations
 
 - The forwarded port binds on the Host machine's `127.0.0.1`, so the browser must run on the same machine as the Host (Desktop, or a local `dsh web`). A Host reached over the network cannot forward to the visitor.
