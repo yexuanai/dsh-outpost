@@ -83,11 +83,17 @@ export function apply(ctx: ClientContext): void {
       return mountFailure
     },
     addHost(host) {
-      const form = ctx.configForms.get(ROW)
       const namespace = remoteNamespace()
       if (namespace === undefined) return Promise.reject(new Error('outpost: Remote namespace is not mounted'))
+      const form = ctx.configForms.get(ROW)
+      const settings = (ctx.get as (name: string) => unknown)('remote.settings') as { mutate(namespace: string, ops: unknown[], revision?: number): Promise<RemoteResult<unknown>> } | undefined
+      if (settings === undefined) return Promise.reject(new Error('outpost: settings service is not available'))
       return unwrapRemote(namespace.list()).then(hosts =>
-        form.mutate([{ op: 'set', path: ['hosts', String(hosts.length)], value: host }]))
+        settings.mutate(ROW, [{ op: 'set', path: ['hosts', String(hosts.length)], value: host }], form.getSnapshot().revision)).then(result => {
+          if (result.ok) return true
+          console.error('dsh-outpost: settings rejected the host', result.error)
+          throw new Error(result.error instanceof Error ? result.error.message : JSON.stringify(result.error))
+        })
     },
     setup(id, onProgress, signal) {
       const name = `outpost setup ${id}`

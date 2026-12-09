@@ -10,7 +10,7 @@ const ctxDouble = {
   configForms: { whileServed: (ns, cb) => cb(new Set(ns)), get: () => ({ mutate: async () => true }) },
   slots: { inject: (slot, fn) => fn(), register: entry => registered.push(entry) },
   remote: { outpost: { list: () => Promise.resolve({ ok: true, value: [] }) }, $stream: () => ({}), $mount: async () => () => {} },
-  get: name => (name === 'remote.outpost' ? { list: () => Promise.resolve({ ok: true, value: [] }), setup: () => ({}) } : undefined),
+  get: name => (name === 'remote.settings' ? { mutate: async () => ({ ok: true, value: {} }) } : name === 'remote.outpost' ? { list: () => Promise.resolve({ ok: true, value: [] }), setup: () => ({}) } : undefined),
 }
 const requires = {
   react: { useState: v => [v, () => {}], useCallback: f => f, useEffect: () => {} },
