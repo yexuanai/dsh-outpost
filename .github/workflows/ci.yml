@@ -18,11 +18,12 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node }}
-      - run: npm install
-      - run: npm run build --workspace dsh-outpost-core
+      - run: npm install -g pnpm@11
+      - run: pnpm install
+      - run: pnpm --filter dsh-outpost-core build
       - run: npx tsc -p packages/core/tsconfig.json
       - run: npx tsc -p packages/cli/tsconfig.json
-      - run: npm test
+      - run: pnpm test
   plugin:
     runs-on: ubuntu-latest
     steps:
@@ -30,8 +31,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - run: npm install
-      - run: npm run build --workspace dsh-outpost-core
-      - run: npm run build --workspace dsh-outpost-plugin
-      - run: npx tsc -p packages/plugin/tsconfig.json
-      - run: npm run test --workspace dsh-outpost-plugin
+      - run: npm install -g pnpm@11
+      - run: pnpm install
+      - run: pnpm --filter dsh-outpost-core build
+      - run: pnpm --filter dsh-outpost-plugin build
+      - run: npx tsc -p packages/plugin/tsconfig.test.json
+      - run: pnpm --filter dsh-outpost-plugin test
