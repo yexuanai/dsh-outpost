@@ -17,6 +17,7 @@ const requires = {
   'react/jsx-runtime': { jsx: () => null, jsxs: () => null },
   '@deepseek-ai/dsh-client-ui-primitives': { Button: () => null, Input: () => null, Tag: () => null },
   zod: { z: {} },
+  '@deepseek-ai/dsh-client-store': { createSnapshotStore: init => ({ set: () => {}, getSnapshot: () => init, subscribe: () => () => {} }) },
 }
 vm.runInNewContext(readFileSync(process.argv[2], 'utf8'), { window: { __ModuleLoader__: { load: m => { manifest = m } } }, console })
 const exported = manifest.factory(id => {

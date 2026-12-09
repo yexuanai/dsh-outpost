@@ -2,6 +2,16 @@
  * Copy of the outpost settings page, one dictionary per locale.
  */
 
+/** Type-only: the dictionary namespace registry the slot renderer merges locales into. */
+import type {} from '@deepseek-ai/dsh-client-ui-slots'
+
+declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface LocaleNamespaceMap {
+    /** Outpost settings page copy. */
+    outpost: OutpostLocaleKey
+  }
+}
+
 /** Keys of the outpost dictionary. */
 export type OutpostLocaleKey =
   | 'title'

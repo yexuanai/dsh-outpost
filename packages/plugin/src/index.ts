@@ -90,7 +90,8 @@ interface ResolvedConfig {
 
 function hostSchema() {
   return z.object({
-    id: z.string().required(),
+    // The runtime name and the run directory derive from the id; keep it to path-safe characters.
+    id: z.string().pattern(/^[A-Za-z0-9._-]+$/).required(),
     host: z.string().required(),
     user: z.string(),
     port: z.natural(),
@@ -119,16 +120,19 @@ export class Outpost extends TypertRemoteService {
 
   private readonly config: ResolvedConfig
   private readonly context: Context
+  /** Set on disposal so a setup finishing afterwards closes its tunnel. */
+  private disposed = false
   /** Open local forwardings by host id; the service closes them on dispose. */
   private readonly tunnels = new Map<string, Connection>()
 
   constructor(ctx: Context, config: Config) {
     super(ctx, 'outpost', { namespace: 'outpost' })
     this.context = ctx
-    // schemastery filled the defaults; the cast records that resolution.
     // schemastery resolved the defaults and the volatile reference; the cast records that resolution.
     this.config = config as unknown as ResolvedConfig
     ctx.effect(() => () => {
+      // A setup still running after disposal closes its tunnel instead of remembering it.
+      this.disposed = true
       for (const connection of this.tunnels.values()) void connection.close?.()
       this.tunnels.clear()
     })
@@ -190,16 +194,25 @@ export class Outpost extends TypertRemoteService {
     }
     const result = settled
     if (result === undefined) throw new Error('outpost: setup settled without a result')
+    // The gateway stops reading on abort without stopping `run`; a tunnel opened after the
+    // caller left, or after disposal, is closed instead of remembered.
+    if (signal.aborted || this.disposed) {
+      if (result.ok) await result.connection.close?.()
+      signal.throwIfAborted()
+      throw new RemoteError('outpost/failed', 'outpost service was disposed during setup', { code: 'CANCELLED' })
+    }
     if (!result.ok) throw toRemoteError(result.error)
     this.rememberTunnel(host.id, result.connection)
     yield { kind: 'connected', connection: connectionValue(result.connection) }
   }
 
-  /** Start the installed dsh when needed and forward a local port. */
+  /** Reuse the open forwarding when one exists, so links already handed out keep working. */
   @Remote
   async connect(request: OutpostHostRequest, signal: AbortSignal): Promise<OutpostConnectValue> {
     signal.throwIfAborted()
     const host = this.host(request.id)
+    const open = this.tunnels.get(host.id)
+    if (open !== undefined) return { connection: connectionValue(open) }
     try {
       const connection = await new RemoteSetup(this.clientFor(host)).connect({ env: { ...(host.env ?? {}) }, name: host.id })
       this.rememberTunnel(host.id, connection)
@@ -232,8 +245,9 @@ export class Outpost extends TypertRemoteService {
   async stop(request: OutpostHostRequest, signal: AbortSignal): Promise<OutpostStopValue> {
     signal.throwIfAborted()
     const host = this.host(request.id)
-    await this.closeTunnel(host.id)
     try {
+      // A forwarding that fails to close must not keep the remote runtime running.
+      await this.closeTunnel(host.id).catch(error => this.ctx.logger.warn(error))
       return { stopped: await new RemoteSetup(this.clientFor(host)).stop({ name: host.id }) }
     } catch (error) {
       throw toRemoteError(error)
@@ -241,7 +255,11 @@ export class Outpost extends TypertRemoteService {
   }
 
   private host(id: string): OutpostHostConfig {
-    const entry = this.config.hosts.get().find(candidate => candidate.id === id)
+    const matches = this.config.hosts.get().filter(candidate => candidate.id === id)
+    const entry = matches[0]
+    if (matches.length > 1) {
+      throw new RemoteError('outpost/failed', `outpost host id ${JSON.stringify(id)} is configured ${matches.length} times`, { code: 'DUPLICATE_HOST' })
+    }
     const id_ = entry?.id
     const host_ = entry?.host
     if (entry === undefined || id_ === null || id_ === undefined || host_ === null || host_ === undefined) {
@@ -259,7 +277,8 @@ export class Outpost extends TypertRemoteService {
       ...(entry.port === null || entry.port === undefined ? {} : { port: entry.port }),
       hostKeys: [...(entry.hostKeys ?? [])],
       acceptUnknownHost: entry.acceptUnknownHost === true,
-      version: text(entry.version) ?? DEFAULT_VERSION,
+      // An empty string is a valid schema value and would bypass the default; treat it as unset.
+      version: text(entry.version)?.trim() === '' || text(entry.version) === undefined ? DEFAULT_VERSION : text(entry.version)!.trim(),
       env: { ...(entry.env ?? {}) },
     }
   }

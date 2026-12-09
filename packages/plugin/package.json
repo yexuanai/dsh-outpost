@@ -1,102 +1,103 @@
 {
-  "name": "dsh-outpost-plugin",
-  "version": "0.1.0",
-  "description": "DeepSeek Harness plugin: provision a dsh runtime on a remote host over SSH and connect to it from the Web UI or Desktop.",
-  "license": "MIT",
-  "type": "module",
-  "main": "lib/index.js",
-  "types": "lib/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./lib/index.d.ts",
-      "default": "./lib/index.js"
-    },
-    "./client": {
-      "types": "./lib/client.d.ts",
-      "default": "./lib/client.js"
-    },
-    "./types": {
-      "types": "./lib/types/types.d.ts",
-      "default": "./lib/types/types.js"
-    },
-    "./typert": {
-      "types": "./lib/typert.host.d.ts",
-      "default": "./lib/typert.host.js"
-    },
-    "./remote": {
-      "types": "./lib/typert.remote-client.d.ts",
-      "default": "./lib/typert.remote-client.js"
-    },
-    "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg",
-    "./package.json": "./package.json"
-  },
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
-    "client": {
-      "platform": "web"
-    }
-  },
-  "files": [
-    "lib/index.js",
-    "lib/client.js",
-    "lib/client.d.ts",
-    "lib/index.d.ts",
-    "lib/types/types.js",
-    "lib/types/types.d.ts",
-    "lib/typert.host.js",
-    "lib/typert.host.d.ts",
-    "lib/typert.remote-client.js",
-    "lib/typert.remote-client.d.ts",
-    "lib/typert.remote-client.d.ts.map",
-    "cordis.patch.yml",
-    "locale/*.json",
-    "docs",
-    "icon.svg"
-  ],
-  "scripts": {
-    "build": "tsdown && tsdown --config tsdown.client.config.ts",
-    "typecheck": "tsc -p tsconfig.test.json",
-    "test": "node --test \"tests/**/*.test.ts\"",
-    "test:client": "node ../../scripts/smoke-client.mjs lib/client.js"
-  },
-  "dependencies": {
-    "@deepseek-ai/cordis": "4.1.0",
-    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.5",
-    "@deepseek-ai/schemastery": "3.19.0",
-    "dsh-outpost-core": "*"
-  },
-  "devDependencies": {
-    "@deepseek-ai/dsh-brand": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-error": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-typert-generator": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-typert-registry": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-util-values": "0.2.2-rc.5",
-    "tsdown": "^0.22.2",
-    "typescript": "^5.9.0",
-    "zod": "4.6.6",
-    "@deepseek-ai/dsh-client-locale": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-client-ui-settings": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-client-ui-renderer": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-client-ui-slots": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-api-gateway": "0.2.2-rc.5",
-    "react": "^19.3.1",
-    "@types/react": "~19.3.2"
-  },
-  "keywords": [
-    "dsh-plugin",
-    "deepseek",
-    "harness",
-    "ssh",
-    "remote"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/yexuanai/dsh-outpost.git",
-    "directory": "packages/plugin"
-  }
+    "name":  "dsh-outpost-plugin",
+    "version":  "0.1.0",
+    "description":  "DeepSeek Harness plugin: provision a dsh runtime on a remote host over SSH and connect to it from the Web UI or Desktop.",
+    "license":  "MIT",
+    "type":  "module",
+    "main":  "lib/index.js",
+    "types":  "lib/index.d.ts",
+    "exports":  {
+                    ".":  {
+                              "types":  "./lib/index.d.ts",
+                              "default":  "./lib/index.js"
+                          },
+                    "./client":  {
+                                     "types":  "./lib/client.d.ts",
+                                     "default":  "./lib/client.js"
+                                 },
+                    "./types":  {
+                                    "types":  "./lib/types/types.d.ts",
+                                    "default":  "./lib/types/types.js"
+                                },
+                    "./typert":  {
+                                     "types":  "./lib/typert.host.d.ts",
+                                     "default":  "./lib/typert.host.js"
+                                 },
+                    "./remote":  {
+                                     "types":  "./lib/typert.remote-client.d.ts",
+                                     "default":  "./lib/typert.remote-client.js"
+                                 },
+                    "./locale/*.json":  "./locale/*.json",
+                    "./icon":  "./icon.svg",
+                    "./package.json":  "./package.json"
+                },
+    "dsh":  {
+                "bundle":  {
+                               "patch":  "./cordis.patch.yml"
+                           },
+                "client":  {
+                               "platform":  "web"
+                           }
+            },
+    "files":  [
+                  "lib/index.js",
+                  "lib/client.js",
+                  "lib/client.d.ts",
+                  "lib/index.d.ts",
+                  "lib/types/types.js",
+                  "lib/types/types.d.ts",
+                  "lib/typert.host.js",
+                  "lib/typert.host.d.ts",
+                  "lib/typert.remote-client.js",
+                  "lib/typert.remote-client.d.ts",
+                  "lib/typert.remote-client.d.ts.map",
+                  "cordis.patch.yml",
+                  "locale/*.json",
+                  "docs",
+                  "icon.svg"
+              ],
+    "scripts":  {
+                    "build":  "tsdown \u0026\u0026 tsdown --config tsdown.client.config.ts",
+                    "typecheck":  "tsc -p tsconfig.test.json",
+                    "test":  "node --test \"tests/**/*.test.ts\"",
+                    "test:client":  "node ../../scripts/smoke-client.mjs lib/client.js"
+                },
+    "dependencies":  {
+                         "@deepseek-ai/cordis":  "4.1.0",
+                         "@deepseek-ai/dsh-typert-protocol":  "0.2.2-rc.5",
+                         "@deepseek-ai/schemastery":  "3.19.0",
+                         "dsh-outpost-core":  "*"
+                     },
+    "devDependencies":  {
+                            "@deepseek-ai/dsh-brand":  "0.2.2-rc.5",
+                            "@deepseek-ai/dsh-error":  "0.2.2-rc.5",
+                            "@deepseek-ai/dsh-typert-generator":  "0.2.2-rc.5",
+                            "@deepseek-ai/dsh-typert-registry":  "0.2.2-rc.5",
+                            "@deepseek-ai/dsh-util-values":  "0.2.2-rc.5",
+                            "tsdown":  "^0.22.2",
+                            "typescript":  "^5.9.0",
+                            "zod":  "4.6.6",
+                            "@deepseek-ai/dsh-client-locale":  "0.2.2-rc.5",
+                            "@deepseek-ai/dsh-client-ui-settings":  "0.2.2-rc.5",
+                            "@deepseek-ai/dsh-client-ui-plugin-manager":  "0.2.2-rc.5",
+                            "@deepseek-ai/dsh-client-ui-renderer":  "0.2.2-rc.5",
+                            "@deepseek-ai/dsh-client-ui-slots":  "0.2.2-rc.5",
+                            "@deepseek-ai/dsh-client-ui-primitives":  "0.2.2-rc.5",
+                            "@deepseek-ai/dsh-api-gateway":  "0.2.2-rc.5",
+                            "react":  "^19.3.1",
+                            "@types/react":  "~19.3.2",
+                            "@deepseek-ai/dsh-client-store":  "0.2.2-rc.5"
+                        },
+    "keywords":  [
+                     "dsh-plugin",
+                     "deepseek",
+                     "harness",
+                     "ssh",
+                     "remote"
+                 ],
+    "repository":  {
+                       "type":  "git",
+                       "url":  "https://github.com/yexuanai/dsh-outpost.git",
+                       "directory":  "packages/plugin"
+                   }
 }
