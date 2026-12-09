@@ -1,0 +1,10 @@
+[
+  {
+    "id": "wsl",
+    "host": "127.0.0.1",
+    "user": "syx",
+    "identityFile": "C:/Users/Admin/.ssh/id_ed25519_yexuanai",
+    "acceptUnknownHost": true,
+    "nodePath": "/home/syx/.local/node24/bin/node"
+  }
+]

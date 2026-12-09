@@ -7,7 +7,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createConnection, createServer } from 'node:net'
 import { appendFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { RemoteError } from './errors.ts'
 import { shq } from './posix.ts'
@@ -169,10 +169,11 @@ export class SshClient {
    */
   async establishTrust(): Promise<ScannedHostKey[]> {
     const t = this.target
-    if (t.knownHostsFile !== undefined) {
-      const known = await this.runner([...(t.sshKeygen ?? ['ssh-keygen']), '-F', t.host, '-f', t.knownHostsFile], { timeoutMs: 5000 })
-      if (known.code === 0) return []
-    }
+    // Without an explicit file, trust is recorded in the user's default known_hosts, the file
+    // ssh itself checks, so a later strict connection finds the key it was shown.
+    const knownHostsFile = t.knownHostsFile ?? join(homedir(), '.ssh', 'known_hosts')
+    const known = await this.runner([...(t.sshKeygen ?? ['ssh-keygen']), '-F', t.host, '-f', knownHostsFile], { timeoutMs: 5000 })
+    if (known.code === 0) return []
     const scanned = await this.scanHostKeys()
     const pins = t.hostKeys ?? []
     const fingerprints = scanned.map(key => key.fingerprint)
@@ -185,10 +186,8 @@ export class SshClient {
           : 'the offered fingerprints differ from the pinned hostKeys',
       })
     }
-    if (t.knownHostsFile !== undefined) {
-      await mkdir(dirname(t.knownHostsFile), { recursive: true })
-      await appendFile(t.knownHostsFile, scanned.map(key => key.line + '\n').join(''), { mode: 0o600 })
-    }
+    await mkdir(dirname(knownHostsFile), { recursive: true })
+    await appendFile(knownHostsFile, scanned.map(key => key.line + '\n').join(''), { mode: 0o600 })
     return scanned
   }
 
