@@ -38,6 +38,8 @@ export type OutpostLocaleKey =
   | 'acceptUnknownHost'
   | 'addHost'
   | 'rejected'
+  | 'mounting'
+  | 'mountFailed'
 
 /** English copy. */
 export const en: Record<OutpostLocaleKey, string> = {
@@ -75,6 +77,8 @@ export const en: Record<OutpostLocaleKey, string> = {
   acceptUnknownHost: 'Trust the host key on first connection',
   addHost: 'Add host',
   rejected: 'The Host rejected the host; check the id and values.',
+  mounting: 'Connecting to the Host service…',
+  mountFailed: 'The Host service is unavailable',
 }
 
 /** Simplified Chinese copy. */
@@ -113,4 +117,6 @@ export const zh: Record<OutpostLocaleKey, string> = {
   acceptUnknownHost: '首次连接时信任该主机密钥',
   addHost: '添加主机',
   rejected: 'Host 拒绝了该主机，请检查标识和各项取值。',
+  mounting: '正在连接 Host 服务…',
+  mountFailed: 'Host 服务不可用',
 }

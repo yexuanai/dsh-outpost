@@ -21,7 +21,7 @@ import type { OutpostProgressFrame } from 'dsh-outpost-plugin/types'
 // The generated Remote contribution; the client bundle carries it because the
 // module system serves only a package's /client entry.
 import TYPERT_REMOTE from '../lib/typert.remote-client.js'
-import { OutpostCard, type OutpostCardFace } from './client/OutpostCard.tsx'
+import { OutpostCard, type OutpostCardFace, type OutpostRemote } from './client/OutpostCard.tsx'
 import type { OutpostConnectionView } from './client/view.ts'
 import { en, zh, type OutpostLocaleKey } from './client/locales.ts'
 
@@ -61,29 +61,39 @@ function unwrapRemote<T>(result: Promise<RemoteResult<T>>): Promise<T> {
 export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'dsh-outpost: dictionaries')
-  ctx.effect(() => ctx.remote.$mount(TYPERT_REMOTE), 'dsh-outpost: remote namespace')
   const { remote } = ctx
-  const remoteNamespace = (): OutpostCardFace['outpost'] => {
-    // The namespace exists once the mount below settles; ctx.get reads a service
-    // without an inject declaration, which would otherwise gate activation on it.
-    const namespace = (ctx.get as (name: string) => OutpostCardFace['outpost'] | undefined)('remote.outpost')
-    if (namespace === undefined) throw new Error('outpost: Remote namespace is not mounted')
-    return namespace
-  }
+  /** Why the Remote namespace is unavailable; undefined while mounting or after success. */
+  let mountFailure: string | undefined
+  ctx.effect(() => ctx.remote.$mount(TYPERT_REMOTE).then(unmount => {
+    mountFailure = undefined
+    return unmount
+  }, (error: unknown) => {
+    mountFailure = error instanceof Error ? error.message : String(error)
+    console.error('dsh-outpost: Remote namespace mount failed', error)
+    return () => undefined
+  }), 'dsh-outpost: remote namespace')
+  const remoteNamespace = (): OutpostRemote | undefined =>
+    (ctx.get as (name: string) => OutpostRemote | undefined)('remote.outpost')
   const face: OutpostCardFace = {
     get outpost() {
       return remoteNamespace()
     },
+    /** The mount failure, for the page to show instead of failing silently. */
+    get unavailable() {
+      return mountFailure
+    },
     addHost(host) {
       const form = ctx.configForms.get(ROW)
-      return unwrapRemote(remoteNamespace().list()).then(hosts =>
+      const namespace = remoteNamespace()
+      if (namespace === undefined) return Promise.reject(new Error('outpost: Remote namespace is not mounted'))
+      return unwrapRemote(namespace.list()).then(hosts =>
         form.mutate([{ op: 'set', path: ['hosts', String(hosts.length)], value: host }]))
     },
     setup(id, onProgress, signal) {
       const name = `outpost setup ${id}`
       const stream = remote.$stream<OutpostProgressFrame | OutpostConnectedFrame>({
         name,
-        open: (signal: AbortSignal) => (remoteNamespace() as unknown as { setup(request: { id: string }, signal: AbortSignal): RemoteStreamHandle<OutpostProgressFrame | OutpostConnectedFrame, never> }).setup({ id }, signal),
+        open: (signal: AbortSignal) => (remoteNamespace() as unknown as { setup(request: { id: string }, signal: AbortSignal): RemoteStreamHandle<OutpostProgressFrame | OutpostConnectedFrame, never> } | undefined)?.setup({ id }, signal) ?? (async function* () {})(),
         ended: (accepted: boolean) => new Error(accepted ? `${name} ended before the connection frame` : `${name} ended before its first frame`),
       })
       return (async () => {
@@ -98,16 +108,12 @@ export function apply(ctx: ClientContext): void {
       })()
     },
   }
-  ctx.effect(() => (async () => {
-    const unmount = await ctx.remote.$mount(TYPERT_REMOTE)
-    const unregister = ctx.slots.inject('plugins.item', () => ctx.slots.register({
-      name: 'plugins.item',
-      id: 'outpost',
-      order: 50,
-      label: () => t('title'),
-      locale: NS,
-      inject: () => face,
-    }, OutpostCard))
-    return () => { unregister(); return unmount() }
-  })(), 'dsh-outpost: remote namespace and page')
+  ctx.effect(() => ctx.slots.inject('plugins.item', () => ctx.slots.register({
+    name: 'plugins.item',
+    id: 'outpost',
+    order: 50,
+    label: () => t('title'),
+    locale: NS,
+    inject: () => face,
+  }, OutpostCard)), 'dsh-outpost: page')
 }

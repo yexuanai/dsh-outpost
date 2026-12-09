@@ -13,14 +13,20 @@ import type { OutpostLocaleKey } from './locales.ts'
 import type { NewHost, OutpostConnectionView } from './view.ts'
 import { AddHostForm } from './AddHostForm.tsx'
 /** The page's Remote access, bound by the slot registration. */
-export interface OutpostCardFace {
-  outpost: {
+/** The outpost Remote namespace as the generated client exposes it. */
+export interface OutpostRemote {
     list(): Promise<RemoteResult<OutpostHostSummary[]>>
     probe(request: { id: string }, signal?: AbortSignal): Promise<RemoteResult<OutpostProbeValue>>
     connect(request: { id: string }, signal?: AbortSignal): Promise<RemoteResult<OutpostConnectValue>>
     status(request: { id: string }, signal?: AbortSignal): Promise<RemoteResult<OutpostStatusValue>>
-    stop(request: { id: string }, signal?: AbortSignal): Promise<RemoteResult<OutpostStopValue>>
-  }
+  stop(request: { id: string }, signal?: AbortSignal): Promise<RemoteResult<OutpostStopValue>>
+}
+
+export interface OutpostCardFace {
+  /** The mounted Remote namespace; undefined until the mount settles or after it failed. */
+  outpost: OutpostRemote | undefined
+  /** Why the namespace is unavailable, if its mount failed. */
+  unavailable: string | undefined
   /** Opens the streamed setup; resolves with the final connection. */
   setup(id: string, onProgress: (frame: OutpostProgressFrame) => void, signal: AbortSignal): Promise<OutpostConnectionView>
   /** Appends a host to the plugin configuration; resolves to whether the Host accepted it. */
@@ -34,7 +40,7 @@ function unwrap<T>(result: RemoteResult<T>): T {
 }
 
 /** What the page renders for one host. */
-export type OutpostCardProps = PropsRuntime<'plugins.item'> & PropsLocale<'outpost'> & Pick<OutpostCardFace, 'outpost' | 'setup' | 'addHost'>
+export type OutpostCardProps = PropsRuntime<'plugins.item'> & PropsLocale<'outpost'> & Pick<OutpostCardFace, 'outpost' | 'unavailable' | 'setup' | 'addHost'>
 
 /** Setup phases in execution order, for the progress list. */
 const PHASES: readonly OutpostLocaleKey[] = ['phase.trust', 'phase.connect', 'phase.probe', 'phase.install', 'phase.configure', 'phase.start', 'phase.tunnel', 'phase.ready']
@@ -45,7 +51,9 @@ const PHASE_LABEL: Record<OutpostProgressFrame['phase'], OutpostLocaleKey> = {
 
 /** One host row with its actions; a failed action shows its message. */
 export function HostRow(props: OutpostCardProps & { host: OutpostHostSummary; onChanged: () => void }) {
-  const { t, outpost, host, onChanged } = props
+  const { outpost } = props
+  if (outpost === undefined) return null
+  const { t, host, onChanged } = props
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | undefined>(undefined)
   const [phases, setPhases] = useState<readonly OutpostLocaleKey[]>([])
@@ -139,18 +147,29 @@ export function HostRow(props: OutpostCardProps & { host: OutpostHostSummary; on
 
 /** Render the outpost page: its one-liner, or the host list with actions. */
 export function OutpostCard(props: OutpostCardProps) {
-  const { t, outpost } = props
+  const { t, outpost, unavailable } = props
   const [hosts, setHosts] = useState<OutpostHostSummary[]>([])
   const [error, setError] = useState<string | undefined>(undefined)
   const refresh = useCallback(() => {
     const controller = new AbortController()
+    if (outpost === undefined) return () => controller.abort()
     void outpost.list().then(result => setHosts(unwrap(result)), (failure: unknown) => {
       if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : String(failure))
     })
     return () => controller.abort()
   }, [outpost])
-  useEffect(() => refresh(), [refresh])
+  useEffect(() => { if (outpost !== undefined) refresh() }, [refresh, outpost])
   if (props.view === 'summary') return t('description')
+  if (outpost === undefined) {
+    return (
+      <section style={{ display: 'grid', gap: 8 }}>
+        <strong>{t('title')}</strong>
+        {unavailable !== undefined
+          ? <div role="alert" style={{ color: 'var(--danger, #b91c1c)' }}>{t('mountFailed')}: {unavailable}</div>
+          : <p style={{ opacity: 0.7 }}>{t('mounting')}</p>}
+      </section>
+    )
+  }
   return (
     <section style={{ display: 'grid', gap: 8 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
