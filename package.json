@@ -1,33 +1,35 @@
 {
-  "name": "dsh-outpost-workspace",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Provision a DeepSeek Harness (dsh) runtime on a remote POSIX host over SSH and connect to it: core library, CLI and dsh plugin.",
-  "license": "MIT",
-  "type": "module",
-  "engines": {
-    "node": ">=22.18"
-  },
-  "workspaces": [
-    "packages/core",
-    "packages/cli",
-    "packages/plugin"
-  ],
-  "scripts": {
-    "test": "node --test \"packages/core/tests/**/*.test.ts\" \"packages/cli/tests/**/*.test.ts\"",
-    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/cli/tsconfig.json && tsc -p packages/plugin/tsconfig.json",
-    "build": "npm run build --workspaces --if-present",
-    "outpost": "node packages/cli/bin/dsh-outpost.mjs"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.0",
-    "typescript": "^5.9.0"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/yexuanai/dsh-outpost.git"
-  },
-  "bugs": {
-    "url": "https://github.com/yexuanai/dsh-outpost/issues"
-  }
+    "name":  "dsh-outpost-workspace",
+    "version":  "0.1.0",
+    "private":  true,
+    "description":  "Provision a DeepSeek Harness (dsh) runtime on a remote POSIX host over SSH and connect to it: core library, CLI and dsh plugin.",
+    "license":  "MIT",
+    "type":  "module",
+    "engines":  {
+                    "node":  "\u003e=22.18"
+                },
+    "workspaces":  [
+                       "packages/core",
+                       "packages/cli",
+                       "packages/plugin",
+                       "packages/typert-protocol"
+                   ],
+    "scripts":  {
+                    "test":  "node --test \"packages/core/tests/**/*.test.ts\" \"packages/cli/tests/**/*.test.ts\"",
+                    "typecheck":  "tsc -p packages/core/tsconfig.json \u0026\u0026 tsc -p packages/cli/tsconfig.json \u0026\u0026 tsc -p packages/plugin/tsconfig.json",
+                    "build":  "npm run build --workspaces --if-present",
+                    "outpost":  "node packages/cli/bin/dsh-outpost.mjs",
+                    "preinstall":  "node scripts/vendor-typert-protocol.mjs"
+                },
+    "devDependencies":  {
+                            "@types/node":  "^24.0.0",
+                            "typescript":  "^5.9.0"
+                        },
+    "repository":  {
+                       "type":  "git",
+                       "url":  "https://github.com/yexuanai/dsh-outpost.git"
+                   },
+    "bugs":  {
+                 "url":  "https://github.com/yexuanai/dsh-outpost/issues"
+             }
 }

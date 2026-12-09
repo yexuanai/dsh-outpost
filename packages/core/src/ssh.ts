@@ -50,6 +50,7 @@ export class SshClient {
     if (target.host.trim() === '') throw new RemoteError('INVALID_ARGUMENT', 'ssh target needs a host')
     this.target = target
     this.runner = runner
+    this.spawnTunnel = spawnTunnel
   }
 
   /** Destination as passed to `ssh`: `user@host` or the configured alias. */

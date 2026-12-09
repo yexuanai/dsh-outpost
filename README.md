@@ -174,6 +174,8 @@ npm run outpost -- help
 
 代码零运行时依赖；所有远端命令都经 POSIX 单引号转义；测试用一个脚本化的假 SSH 主机覆盖整条 setup 链路（`packages/core/tests/fake-host.ts`），插件另有经真实 Typert 注册表挂载的组合测试。
 
+关于插件的构建：dsh 的 Typert 生成器只有在 `@deepseek-ai/dsh-typert-protocol` 是**工作区里的注册包**时才识别 `@Remote` 装饰器，而 npm 安装的包不满足这一点。因此 `preinstall` 钩子（`scripts/vendor-typert-protocol.mjs`）把该包从 npm 原样复制为私有工作区包 `packages/typert-protocol`（MIT，不修改其声明，仅为生成器补一个入口桩和清单字段）。该目录不进 git。
+
 贡献前请阅读 [docs/DESIGN.md](docs/DESIGN.md)，并保持：新增远端命令必须有对应假主机用例；任何写入远端的操作必须幂等、可重试。
 
 ## English

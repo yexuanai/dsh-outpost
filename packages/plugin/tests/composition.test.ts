@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
 import { RemoteSetup } from 'dsh-outpost-core'
-import { fakeHost, fakeRunner } from '../../core/tests/fake-host.ts'import { fakeTunnelSpawner } from './fake-tunnel.ts'
+import { fakeHost, fakeRunner } from '../../core/tests/fake-host.ts'
+import { fakeTunnelSpawner } from './fake-tunnel.ts'
 // The built bundle: Node's type stripping cannot run decorators, which tsdown lowers.
 import Outpost, { toRemoteError } from '../lib/index.js'
 
@@ -29,7 +30,7 @@ test('setup streams every phase, installs dsh, starts it and forwards a port', a
   const frames = []
   for await (const frame of outpost.setup({ id: 'wsl' }, new AbortController().signal)) frames.push(frame)
   const phases = frames.flatMap(frame => (frame.kind === 'progress' ? [frame.phase] : []))
-  assert.deepEqual(phases, ['trust', 'trust', 'connect', 'probe', 'probe', 'install', 'configure', 'configure', 'start', 'start', 'tunnel', 'ready'])
+  assert.deepEqual(phases, ['trust', 'trust', 'connect', 'probe', 'probe', 'install', 'configure', 'start', 'start', 'tunnel', 'ready'])
   const last = frames.at(-1)
   assert.equal(last?.kind, 'connected')
   if (last.kind === 'connected') {
@@ -83,6 +84,7 @@ test('dispose closes every open forwarding', async () => {
   const fiber = await ctx.plugin(Outpost, { hosts: [{ id: 'wsl', host: 'box', acceptUnknownHost: true }], connectTimeoutMs: 5000 })
   for await (const _ of ctx.outpost.setup({ id: 'wsl' }, new AbortController().signal)) void _
   assert.equal(tunnel.spawns(), 1)
+  assert.equal(tunnel.closes(), 0)
   await fiber.dispose()
-  assert.equal((await ctx.outpost.list())[0]?.running, false)
+  assert.equal(tunnel.closes(), 1)
 })

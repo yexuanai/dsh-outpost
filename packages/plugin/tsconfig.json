@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "types": ["node"],
@@ -10,14 +10,9 @@
     "exactOptionalPropertyTypes": true,
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
-    "allowImportingTsExtensions": true,
-    "rewriteRelativeImportExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "experimentalDecorators": false,
-    "paths": {
-      "dsh-outpost-core": ["../core/src/index.ts"]
-    }
+    "experimentalDecorators": false
   },
-  "include": ["src", "tests"]
+  "include": ["src"]
 }

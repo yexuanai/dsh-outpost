@@ -9,7 +9,6 @@ import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import {
-  DEFAULT_DSH_VERSION,
   RemoteError as OutpostCoreError,
   RemoteSetup,
   SshClient,
@@ -52,53 +51,63 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   }
 }
 
-/** Default dsh version installed when a host names none. */
-export const DEFAULT_VERSION = DEFAULT_DSH_VERSION
+/** Default dsh version installed when a host names none; matches the version the CLI installs. */
+export const DEFAULT_VERSION = '0.2.3-alpha.4'
+
+/** One host as its schema declares it; optional fields may be absent or null. */
+/** A host as the schema reads it: every field optional and nullable. */
+type HostInput = { [K in keyof OutpostHostConfig]?: NonNullable<OutpostHostConfig[K]> | null }
+/** A host as the schema resolves it: fields present, possibly null. */
+type HostResolved = { [K in keyof OutpostHostConfig]: NonNullable<OutpostHostConfig[K]> | null }
 
 /** Plugin configuration. */
 export interface Config {
   /** Remote hosts the service can provision and connect. */
-  readonly hosts?: readonly OutpostHostConfig[]
+  hosts?: HostInput[]
   /** Connection and command deadline in milliseconds, for every host. */
-  readonly connectTimeoutMs?: number
+  connectTimeoutMs?: number
 }
 
 /** Configuration with schemastery defaults resolved. */
 interface ResolvedConfig {
-  hosts: readonly OutpostHostConfig[]
+  hosts: HostResolved[]
   connectTimeoutMs: number
 }
 
-const HOST_SCHEMA = z.object({
-  id: z.string().required(),
-  host: z.string().required(),
-  user: z.string(),
-  port: z.natural(),
-  identityFile: z.string(),
-  configFile: z.string(),
-  knownHostsFile: z.string(),
-  hostKeys: z.array(z.string()).default([]),
-  acceptUnknownHost: z.boolean().default(false),
-  nodePath: z.string(),
-  version: z.string().default(DEFAULT_DSH_VERSION),
-  env: z.dict(z.string()).default({}),
-})
+function hostSchema() {
+  return z.object({
+    id: z.string().required(),
+    host: z.string().required(),
+    user: z.string(),
+    port: z.natural(),
+    identityFile: z.string(),
+    configFile: z.string(),
+    knownHostsFile: z.string(),
+    hostKeys: z.array(z.string()).default([]),
+    acceptUnknownHost: z.boolean().default(false),
+    nodePath: z.string(),
+    version: z.string().default(DEFAULT_VERSION),
+    env: z.dict(z.string()).default({}),
+  })
+}
 
 /** Host service backing the `ctx.remote.outpost` namespace. */
 export class Outpost extends TypertRemoteService {
   static inject = ['typert']
 
   static Config: z<Config> = z.object({
-    hosts: z.array(HOST_SCHEMA).default([]),
+    hosts: z.array(hostSchema()).default([]),
     connectTimeoutMs: z.natural().min(1000).default(30_000),
   })
 
   private readonly config: ResolvedConfig
+  private readonly context: Context
   /** Open local forwardings by host id; the service closes them on dispose. */
   private readonly tunnels = new Map<string, Connection>()
 
   constructor(ctx: Context, config: Config) {
     super(ctx, 'outpost', { namespace: 'outpost' })
+    this.context = ctx
     // schemastery filled the defaults; the cast records that resolution.
     this.config = config as ResolvedConfig
     ctx.effect(() => () => {
@@ -108,19 +117,19 @@ export class Outpost extends TypertRemoteService {
   }
 
   /** The configured hosts, without secrets. */
-  @Remote()
+  @Remote
   async list(): Promise<OutpostHostSummary[]> {
     return this.config.hosts.map(host => ({
-      id: host.id,
-      host: host.host,
+      id: host.id ?? '',
+      host: host.host ?? '',
       user: host.user ?? '',
       configured: true,
-      running: this.tunnels.has(host.id),
+      running: host.id !== null && this.tunnels.has(host.id),
     }))
   }
 
   /** Read the host's platform, Node and dsh facts without changing anything. */
-  @Remote()
+  @Remote
   async probe(request: OutpostHostRequest, signal: AbortSignal): Promise<OutpostProbeValue> {
     signal.throwIfAborted()
     const host = this.host(request.id)
@@ -144,7 +153,7 @@ export class Outpost extends TypertRemoteService {
       notify = undefined
     })
     const run = setup.setup({
-      version: host.version ?? DEFAULT_DSH_VERSION,
+      version: host.version ?? DEFAULT_VERSION,
       ...(host.nodePath === undefined ? {} : { nodePath: host.nodePath }),
       env: { ...(host.env ?? {}) },
       name: host.id,
@@ -169,7 +178,7 @@ export class Outpost extends TypertRemoteService {
   }
 
   /** Start the installed dsh when needed and forward a local port. */
-  @Remote()
+  @Remote
   async connect(request: OutpostHostRequest, signal: AbortSignal): Promise<OutpostConnectValue> {
     signal.throwIfAborted()
     const host = this.host(request.id)
@@ -183,7 +192,7 @@ export class Outpost extends TypertRemoteService {
   }
 
   /** Report what the host has and whether its runtime runs. */
-  @Remote()
+  @Remote
   async status(request: OutpostHostRequest, signal: AbortSignal): Promise<OutpostStatusValue> {
     signal.throwIfAborted()
     const host = this.host(request.id)
@@ -201,7 +210,7 @@ export class Outpost extends TypertRemoteService {
   }
 
   /** Stop the remote runtime and close its local forwarding. */
-  @Remote()
+  @Remote
   async stop(request: OutpostHostRequest, signal: AbortSignal): Promise<OutpostStopValue> {
     signal.throwIfAborted()
     const host = this.host(request.id)
@@ -214,9 +223,27 @@ export class Outpost extends TypertRemoteService {
   }
 
   private host(id: string): OutpostHostConfig {
-    const host = this.config.hosts.find(entry => entry.id === id)
-    if (host === undefined) throw new RemoteError('outpost/failed', `no outpost host named ${JSON.stringify(id)}`, { code: 'UNKNOWN_HOST' })
-    return host
+    const entry = this.config.hosts.find(candidate => candidate.id === id)
+    const id_ = entry?.id
+    const host_ = entry?.host
+    if (entry === undefined || id_ === null || id_ === undefined || host_ === null || host_ === undefined) {
+      throw new RemoteError('outpost/failed', `no outpost host named ${JSON.stringify(id)}`, { code: 'UNKNOWN_HOST' })
+    }
+    const { user, identityFile, configFile, knownHostsFile, nodePath } = { user: text(entry.user), identityFile: text(entry.identityFile), configFile: text(entry.configFile), knownHostsFile: text(entry.knownHostsFile), nodePath: text(entry.nodePath) }
+    return {
+      id: id_,
+      host: host_,
+      ...(user === undefined ? {} : { user }),
+      ...(identityFile === undefined ? {} : { identityFile }),
+      ...(configFile === undefined ? {} : { configFile }),
+      ...(knownHostsFile === undefined ? {} : { knownHostsFile }),
+      ...(nodePath === undefined ? {} : { nodePath }),
+      ...(entry.port === null || entry.port === undefined ? {} : { port: entry.port }),
+      hostKeys: entry.hostKeys ?? [],
+      acceptUnknownHost: entry.acceptUnknownHost === true,
+      version: text(entry.version) ?? DEFAULT_VERSION,
+      env: { ...(entry.env ?? {}) },
+    }
   }
 
   private clientFor(host: OutpostHostConfig): SshClient {
@@ -231,8 +258,8 @@ export class Outpost extends TypertRemoteService {
       ...(host.acceptUnknownHost === undefined ? {} : { acceptUnknownHost: host.acceptUnknownHost }),
       connectTimeoutMs: this.config.connectTimeoutMs,
     }
-    const transport = this.ctx.get('outpostTransport')
-    const spawner = this.ctx.get('outpostTunnelSpawner')
+    const transport = this.context.get('outpostTransport')
+    const spawner = this.context.get('outpostTunnelSpawner')
     return spawner === undefined
       ? new SshClient(target, transport)
       : new SshClient(target, transport, spawner)
@@ -249,6 +276,11 @@ export class Outpost extends TypertRemoteService {
     this.tunnels.delete(id)
     await open?.close?.()
   }
+}
+
+/** A schema string that may be absent or null. */
+function text(value: string | null | undefined): string | undefined {
+  return value === null ? undefined : value
 }
 
 /** Drop the close handle and report the endpoint; `localUrl` exists only with a forwarding. */

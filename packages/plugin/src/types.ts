@@ -12,11 +12,11 @@ export interface OutpostHostConfig {
   readonly identityFile?: string | undefined
   readonly configFile?: string | undefined
   readonly knownHostsFile?: string | undefined
-  readonly hostKeys?: readonly string[] | undefined
+  readonly hostKeys?: string[] | undefined
   readonly acceptUnknownHost?: boolean | undefined
   readonly nodePath?: string | undefined
   readonly version?: string | undefined
-  readonly env?: Readonly<Record<string, string>> | undefined
+  readonly env?: Record<string, string> | undefined
 }
 
 /** A host as listed to clients; secrets are never included. */

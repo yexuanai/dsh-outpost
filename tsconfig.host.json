@@ -1,0 +1,8 @@
+{
+  "//": "Host face aggregate for Typert generation: its compiler options apply to the whole Host program, and its references register every Host package.",
+  "extends": "./packages/plugin/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "references": [{ "path": "packages/typert-protocol" }, { "path": "packages/plugin" }]
+}

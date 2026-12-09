@@ -196,7 +196,8 @@ async function run(argv: readonly string[], io: Io): Promise<number> {
   const connection = args.command === 'setup' ? await setup.setup({ ...args.setup, ...args.connect }) : await setup.connect(args.connect)
   io.out(JSON.stringify(connection, undefined, 2))
   if (args.open && connection.localUrl !== undefined) await openBrowser(connection.localUrl, io)
-  if (connection.close !== undefined) await holdTunnel(connection, io)
+  const close = connection.close
+  if (close !== undefined) await holdTunnel({ close, ...(connection.localUrl === undefined ? {} : { localUrl: connection.localUrl }) }, io)
   return 0
 }
 

@@ -7,3 +7,4 @@ Thumbs.db
 .dsh-remote/
 .wsl-known-hosts
 lib/
+packages/typert-protocol/
