@@ -5,3 +5,12 @@ export interface OutpostConnectionView {
   readonly url: string
   readonly localUrl?: string | undefined
 }
+
+/** A host as the add form collects it. */
+export interface NewHost {
+  readonly id: string
+  readonly host: string
+  readonly user?: string | undefined
+  readonly identityFile?: string | undefined
+  readonly acceptUnknownHost: boolean
+}

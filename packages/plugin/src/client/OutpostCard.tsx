@@ -10,8 +10,8 @@ import { Button, Input, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import type { OutpostLocaleKey } from './locales.ts'
-import type { OutpostConnectionView } from './view.ts'
-
+import type { NewHost, OutpostConnectionView } from './view.ts'
+import { AddHostForm } from './AddHostForm.tsx'
 /** The page's Remote access, bound by the slot registration. */
 export interface OutpostCardFace {
   outpost: {
@@ -23,6 +23,8 @@ export interface OutpostCardFace {
   }
   /** Opens the streamed setup; resolves with the final connection. */
   setup(id: string, onProgress: (frame: OutpostProgressFrame) => void, signal: AbortSignal): Promise<OutpostConnectionView>
+  /** Appends a host to the plugin configuration; resolves to whether the Host accepted it. */
+  addHost(host: NewHost): Promise<boolean>
 }
 
 /** Unwrap a Remote result, throwing its failure so the row shows the message. */
@@ -32,7 +34,7 @@ function unwrap<T>(result: RemoteResult<T>): T {
 }
 
 /** What the page renders for one host. */
-export type OutpostCardProps = PropsRuntime<'plugins.item'> & PropsLocale<'outpost'> & Pick<OutpostCardFace, 'outpost' | 'setup'>
+export type OutpostCardProps = PropsRuntime<'plugins.item'> & PropsLocale<'outpost'> & Pick<OutpostCardFace, 'outpost' | 'setup' | 'addHost'>
 
 /** Setup phases in execution order, for the progress list. */
 const PHASES: readonly OutpostLocaleKey[] = ['phase.trust', 'phase.connect', 'phase.probe', 'phase.install', 'phase.configure', 'phase.start', 'phase.tunnel', 'phase.ready']
@@ -157,6 +159,7 @@ export function OutpostCard(props: OutpostCardProps) {
       </div>
       {hosts.length === 0 ? <p style={{ opacity: 0.7 }}>{t('noHosts')}</p> : null}
       {hosts.map(host => <HostRow key={host.id} {...props} host={host} onChanged={refresh} />)}
+      <AddHostForm {...props} />
       {error !== undefined ? <div role="alert" style={{ color: 'var(--danger, #b91c1c)' }}>{t('failed')}: {error}</div> : null}
     </section>
   )

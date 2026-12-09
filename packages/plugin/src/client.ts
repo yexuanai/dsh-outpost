@@ -15,6 +15,7 @@ import type {} from '@deepseek-ai/dsh-api-gateway/client'
 // Type-only: the ctx.remote.outpost namespace the generated Remote client declares.
 import type {} from 'dsh-outpost-plugin/remote'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { OutpostProgressFrame } from 'dsh-outpost-plugin/types'
 import { OutpostCard, type OutpostCardFace } from './client/OutpostCard.tsx'
 import type { OutpostConnectionView } from './client/view.ts'
@@ -41,6 +42,14 @@ export interface OutpostConnectedFrame {
   readonly connection: OutpostConnectionView
 }
 
+/** Unwrap a Remote result, rejecting with its failure. */
+function unwrapRemote<T>(result: Promise<RemoteResult<T>>): Promise<T> {
+  return result.then(value => {
+    if (value.ok) return value.value
+    throw value.error
+  })
+}
+
 /**
  * Mount the outpost settings page while the Host serves its row.
  * @param ctx - the browser plugin context.
@@ -49,8 +58,13 @@ export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'dsh-outpost: dictionaries')
   const { remote } = ctx
+  const form = ctx.configForms.get(ROW)
   const face: OutpostCardFace = {
     outpost: remote.outpost,
+    addHost(host) {
+      return unwrapRemote(remote.outpost.list()).then(hosts =>
+        form.mutate([{ op: 'set', path: ['hosts', String(hosts.length)], value: host }]))
+    },
     setup(id, onProgress, signal) {
       const name = `outpost setup ${id}`
       const stream = remote.$stream<OutpostProgressFrame | OutpostConnectedFrame>({

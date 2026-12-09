@@ -33,7 +33,7 @@ Edits to `hosts` made through Settings or a profile patch persist in the profile
 
 ## Using the page
 
-With the plugin enabled, **Plugins** lists *Remote dsh outposts*. The page shows every configured host with its running state and four actions: **Probe** reads the host's platform, Node and dsh facts; **Install and connect** streams every phase (trust, connect, probe, install, configure, start, tunnel, ready) and ends with the local link; **Connect** reuses a running runtime or starts one; **Stop** stops it. The link opens the remote dsh in a browser or can be copied.
+With the plugin enabled, **Plugins** lists *Remote dsh outposts*. The page shows every configured host with its running state and four actions: **Probe** reads the host's platform, Node and dsh facts; **Install and connect** streams every phase (trust, connect, probe, install, configure, start, tunnel, ready) and ends with the local link; **Connect** reuses a running runtime or starts one; **Stop** stops it. The link opens the remote dsh in a browser or can be copied. The form at the bottom appends a host to the plugin configuration: an id, the destination, an optional user and identity file, and whether to trust the host key on first connection.
 
 ## Limitations
 

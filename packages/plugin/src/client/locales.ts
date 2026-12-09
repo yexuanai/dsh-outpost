@@ -32,6 +32,12 @@ export type OutpostLocaleKey =
   | 'failed'
   | 'nodeUnsupported'
   | 'report'
+  | 'hostId'
+  | 'user'
+  | 'identityFile'
+  | 'acceptUnknownHost'
+  | 'addHost'
+  | 'rejected'
 
 /** English copy. */
 export const en: Record<OutpostLocaleKey, string> = {
@@ -63,6 +69,12 @@ export const en: Record<OutpostLocaleKey, string> = {
   failed: 'Failed',
   nodeUnsupported: 'Node on the host is unsupported; setup installs a self-contained dsh instead.',
   report: 'Last report',
+  hostId: 'Host id',
+  user: 'User',
+  identityFile: 'Identity file',
+  acceptUnknownHost: 'Trust the host key on first connection',
+  addHost: 'Add host',
+  rejected: 'The Host rejected the host; check the id and values.',
 }
 
 /** Simplified Chinese copy. */
@@ -95,4 +107,10 @@ export const zh: Record<OutpostLocaleKey, string> = {
   failed: '失败',
   nodeUnsupported: '主机上的 Node 版本不受支持，安装将改用自包含的 dsh。',
   report: '最近一次探测',
+  hostId: '主机标识',
+  user: '用户名',
+  identityFile: '私钥文件',
+  acceptUnknownHost: '首次连接时信任该主机密钥',
+  addHost: '添加主机',
+  rejected: 'Host 拒绝了该主机，请检查标识和各项取值。',
 }

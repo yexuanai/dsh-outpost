@@ -7,7 +7,7 @@ const registered = []
 const ctxDouble = {
   effect: f => f(),
   locale: { bind: () => k => k, register: () => () => {} },
-  configForms: { whileServed: (ns, cb) => cb(new Set(ns)) },
+  configForms: { whileServed: (ns, cb) => cb(new Set(ns)), get: () => ({ mutate: async () => true }) },
   slots: { inject: (slot, fn) => fn(), register: entry => registered.push(entry) },
   remote: { outpost: {}, $stream: () => ({}) },
 }
