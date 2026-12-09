@@ -10,6 +10,7 @@ const ctxDouble = {
   configForms: { whileServed: (ns, cb) => cb(new Set(ns)), get: () => ({ mutate: async () => true }) },
   slots: { inject: (slot, fn) => fn(), register: entry => registered.push(entry) },
   remote: { outpost: { list: () => Promise.resolve({ ok: true, value: [] }) }, $stream: () => ({}), $mount: async () => () => {} },
+  get: name => (name === 'remote.outpost' ? { list: () => Promise.resolve({ ok: true, value: [] }), setup: () => ({}) } : undefined),
 }
 const requires = {
   react: { useState: v => [v, () => {}], useCallback: f => f, useEffect: () => {} },
@@ -24,4 +25,5 @@ const exported = manifest.factory(id => {
 })
 console.log('exports:', Object.keys(exported).join(','), '| inject:', exported.inject.join(','))
 exported.apply(ctxDouble)
+await new Promise(resolve => setTimeout(resolve, 50))
 for (const entry of registered) console.log(`slot: ${entry.name}/${entry.id} order=${entry.order} component=${typeof entry.component} inject=${typeof entry.inject()}`)

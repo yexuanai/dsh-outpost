@@ -16,7 +16,7 @@ import type {} from '@deepseek-ai/dsh-api-gateway/client'
 // Type-only: the ctx.remote.outpost namespace the generated Remote client declares.
 import type {} from 'dsh-outpost-plugin/remote'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+import type { RemoteResult, RemoteStreamHandle } from '@deepseek-ai/dsh-typert-protocol'
 import type { OutpostProgressFrame } from 'dsh-outpost-plugin/types'
 // The generated Remote contribution; the client bundle carries it because the
 // module system serves only a package's /client entry.
@@ -63,21 +63,27 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'dsh-outpost: dictionaries')
   ctx.effect(() => ctx.remote.$mount(TYPERT_REMOTE), 'dsh-outpost: remote namespace')
   const { remote } = ctx
+  const remoteNamespace = (): OutpostCardFace['outpost'] => {
+    // The namespace exists once the mount below settles; ctx.get reads a service
+    // without an inject declaration, which would otherwise gate activation on it.
+    const namespace = (ctx.get as (name: string) => OutpostCardFace['outpost'] | undefined)('remote.outpost')
+    if (namespace === undefined) throw new Error('outpost: Remote namespace is not mounted')
+    return namespace
+  }
   const face: OutpostCardFace = {
-    // Read at call time: the namespace exists once the mount above settles.
     get outpost() {
-      return remote.outpost
+      return remoteNamespace()
     },
     addHost(host) {
       const form = ctx.configForms.get(ROW)
-      return unwrapRemote(remote.outpost.list()).then(hosts =>
+      return unwrapRemote(remoteNamespace().list()).then(hosts =>
         form.mutate([{ op: 'set', path: ['hosts', String(hosts.length)], value: host }]))
     },
     setup(id, onProgress, signal) {
       const name = `outpost setup ${id}`
       const stream = remote.$stream<OutpostProgressFrame | OutpostConnectedFrame>({
         name,
-        open: (signal: AbortSignal) => remote.outpost.setup({ id }, signal),
+        open: (signal: AbortSignal) => (remoteNamespace() as unknown as { setup(request: { id: string }, signal: AbortSignal): RemoteStreamHandle<OutpostProgressFrame | OutpostConnectedFrame, never> }).setup({ id }, signal),
         ended: (accepted: boolean) => new Error(accepted ? `${name} ended before the connection frame` : `${name} ended before its first frame`),
       })
       return (async () => {
@@ -92,12 +98,16 @@ export function apply(ctx: ClientContext): void {
       })()
     },
   }
-  ctx.effect(() => ctx.slots.inject('plugins.item', () => ctx.slots.register({
-    name: 'plugins.item',
-    id: 'outpost',
-    order: 50,
-    label: () => t('title'),
-    locale: NS,
-    inject: () => face,
-  }, OutpostCard)), 'dsh-outpost: page')
+  ctx.effect(() => (async () => {
+    const unmount = await ctx.remote.$mount(TYPERT_REMOTE)
+    const unregister = ctx.slots.inject('plugins.item', () => ctx.slots.register({
+      name: 'plugins.item',
+      id: 'outpost',
+      order: 50,
+      label: () => t('title'),
+      locale: NS,
+      inject: () => face,
+    }, OutpostCard))
+    return () => { unregister(); return unmount() }
+  })(), 'dsh-outpost: remote namespace and page')
 }
