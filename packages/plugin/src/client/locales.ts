@@ -35,6 +35,7 @@ export type OutpostLocaleKey =
   | 'hostId'
   | 'user'
   | 'identityFile'
+  | 'nodePath'
   | 'acceptUnknownHost'
   | 'addHost'
   | 'rejected'
@@ -74,6 +75,7 @@ export const en: Record<OutpostLocaleKey, string> = {
   hostId: 'Host id',
   user: 'User',
   identityFile: 'Identity file',
+  nodePath: 'Node path (optional)',
   acceptUnknownHost: 'Trust the host key on first connection',
   addHost: 'Add host',
   rejected: 'The Host rejected the host; check the id and values.',
@@ -114,6 +116,7 @@ export const zh: Record<OutpostLocaleKey, string> = {
   hostId: '主机标识',
   user: '用户名',
   identityFile: '私钥文件',
+  nodePath: 'Node 路径（可选）',
   acceptUnknownHost: '首次连接时信任该主机密钥',
   addHost: '添加主机',
   rejected: 'Host 拒绝了该主机，请检查标识和各项取值。',

@@ -16,6 +16,7 @@ export function AddHostForm({ t, addHost }: AddHostFormProps) {
   const [host, setHost] = useState('')
   const [user, setUser] = useState('')
   const [identityFile, setIdentityFile] = useState('')
+  const [nodePath, setNodePath] = useState('')
   const [acceptUnknownHost, setAcceptUnknownHost] = useState(false)
   const [error, setError] = useState<string | undefined>(undefined)
   const onSubmit = (): void => {
@@ -25,6 +26,7 @@ export function AddHostForm({ t, addHost }: AddHostFormProps) {
       host: host.trim(),
       ...(user.trim() === '' ? {} : { user: user.trim() }),
       ...(identityFile.trim() === '' ? {} : { identityFile: identityFile.trim() }),
+      ...(nodePath.trim() === '' ? {} : { nodePath: nodePath.trim() }),
       acceptUnknownHost,
     }).then(accepted => {
       if (!accepted) {
@@ -35,6 +37,7 @@ export function AddHostForm({ t, addHost }: AddHostFormProps) {
       setHost('')
       setUser('')
       setIdentityFile('')
+      setNodePath('')
       setAcceptUnknownHost(false)
       setError(undefined)
     }, (failure: unknown) => setError(failure instanceof Error ? failure.message : String(failure)))
@@ -46,6 +49,7 @@ export function AddHostForm({ t, addHost }: AddHostFormProps) {
         <Input placeholder={t('host')} value={host} onChange={event => setHost(event.target.value)} />
         <Input placeholder={t('user')} value={user} onChange={event => setUser(event.target.value)} />
         <Input placeholder={t('identityFile')} value={identityFile} onChange={event => setIdentityFile(event.target.value)} />
+        <Input placeholder={t('nodePath')} value={nodePath} onChange={event => setNodePath(event.target.value)} />
       </div>
       <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }}>
         <input type="checkbox" checked={acceptUnknownHost} onChange={event => setAcceptUnknownHost(event.target.checked)} />

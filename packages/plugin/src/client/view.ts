@@ -12,5 +12,7 @@ export interface NewHost {
   readonly host: string
   readonly user?: string | undefined
   readonly identityFile?: string | undefined
+  /** Remote Node executable to use instead of the one on PATH. */
+  readonly nodePath?: string | undefined
   readonly acceptUnknownHost: boolean
 }
