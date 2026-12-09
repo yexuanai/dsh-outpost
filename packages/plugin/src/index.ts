@@ -5,7 +5,7 @@
  * process runner.
  * @module dsh-outpost-plugin
  */
-import { Context } from '@deepseek-ai/cordis'
+import type { Context, Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import {
@@ -55,22 +55,36 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 export const DEFAULT_VERSION = '0.2.3-alpha.4'
 
 /** One host as its schema declares it; optional fields may be absent or null. */
-/** A host as the schema reads it: every field optional and nullable. */
-type HostInput = { [K in keyof OutpostHostConfig]?: NonNullable<OutpostHostConfig[K]> | null }
-/** A host as the schema resolves it: fields present, possibly null. */
-type HostResolved = { [K in keyof OutpostHostConfig]: NonNullable<OutpostHostConfig[K]> | null }
+/** A host as the schema reads it: every field optional and nullable, arrays mutable. */
+export interface HostInput {
+  id?: string | null
+  host?: string | null
+  user?: string | null
+  port?: number | null
+  identityFile?: string | null
+  configFile?: string | null
+  knownHostsFile?: string | null
+  hostKeys?: string[] | null
+  acceptUnknownHost?: boolean | null
+  nodePath?: string | null
+  version?: string | null
+  env?: Record<string, string> | null
+}
+
+/** A host as the schema resolves it: every field present, possibly null. */
+export type HostResolved = Required<HostInput>
 
 /** Plugin configuration. */
 export interface Config {
-  /** Remote hosts the service can provision and connect. */
-  hosts?: HostInput[]
+  /** Remote hosts the service can provision and connect; the schema resolves it to a volatile reference. */
+  hosts: HostInput[]
   /** Connection and command deadline in milliseconds, for every host. */
   connectTimeoutMs?: number
 }
 
 /** Configuration with schemastery defaults resolved. */
 interface ResolvedConfig {
-  hosts: HostResolved[]
+  hosts: Volatile<HostResolved[]>
   connectTimeoutMs: number
 }
 
@@ -95,10 +109,13 @@ function hostSchema() {
 export class Outpost extends TypertRemoteService {
   static inject = ['typert']
 
-  static Config: z<Config> = z.object({
-    hosts: z.array(hostSchema()).default([]),
+  // schemastery parameterizes one type for both the input and the resolved output; a volatile
+  // object array differs between them (raw array in, Volatile out), so the input type is declared.
+  static Config = z.object({
+    // Volatile: the settings service edits only volatile fields, so hosts can be added from the page.
+    hosts: z.array(hostSchema()).default([]).volatile(),
     connectTimeoutMs: z.natural().min(1000).default(30_000),
-  })
+  }) as unknown as z<Config>
 
   private readonly config: ResolvedConfig
   private readonly context: Context
@@ -109,7 +126,8 @@ export class Outpost extends TypertRemoteService {
     super(ctx, 'outpost', { namespace: 'outpost' })
     this.context = ctx
     // schemastery filled the defaults; the cast records that resolution.
-    this.config = config as ResolvedConfig
+    // schemastery resolved the defaults and the volatile reference; the cast records that resolution.
+    this.config = config as unknown as ResolvedConfig
     ctx.effect(() => () => {
       for (const connection of this.tunnels.values()) void connection.close?.()
       this.tunnels.clear()
@@ -119,7 +137,7 @@ export class Outpost extends TypertRemoteService {
   /** The configured hosts, without secrets. */
   @Remote
   async list(): Promise<OutpostHostSummary[]> {
-    return this.config.hosts.map(host => ({
+    return this.config.hosts.get().map(host => ({
       id: host.id ?? '',
       host: host.host ?? '',
       user: host.user ?? '',
@@ -223,7 +241,7 @@ export class Outpost extends TypertRemoteService {
   }
 
   private host(id: string): OutpostHostConfig {
-    const entry = this.config.hosts.find(candidate => candidate.id === id)
+    const entry = this.config.hosts.get().find(candidate => candidate.id === id)
     const id_ = entry?.id
     const host_ = entry?.host
     if (entry === undefined || id_ === null || id_ === undefined || host_ === null || host_ === undefined) {
@@ -239,7 +257,7 @@ export class Outpost extends TypertRemoteService {
       ...(knownHostsFile === undefined ? {} : { knownHostsFile }),
       ...(nodePath === undefined ? {} : { nodePath }),
       ...(entry.port === null || entry.port === undefined ? {} : { port: entry.port }),
-      hostKeys: entry.hostKeys ?? [],
+      hostKeys: [...(entry.hostKeys ?? [])],
       acceptUnknownHost: entry.acceptUnknownHost === true,
       version: text(entry.version) ?? DEFAULT_VERSION,
       env: { ...(entry.env ?? {}) },
