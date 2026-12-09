@@ -16,9 +16,9 @@ import type {} from '@deepseek-ai/dsh-api-gateway/client'
 import type {} from 'dsh-outpost-plugin/remote'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { OutpostProgressFrame } from 'dsh-outpost-plugin/types'
-import { OutpostCard, type OutpostCardFace } from './OutpostCard.tsx'
-import type { OutpostConnectionView } from './view.ts'
-import { en, zh, type OutpostLocaleKey } from './locales.ts'
+import { OutpostCard, type OutpostCardFace } from './client/OutpostCard.tsx'
+import type { OutpostConnectionView } from './client/view.ts'
+import { en, zh, type OutpostLocaleKey } from './client/locales.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {

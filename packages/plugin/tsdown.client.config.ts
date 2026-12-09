@@ -13,7 +13,7 @@ import { defineConfig } from 'tsdown'
 const PACKAGE = 'dsh-outpost-plugin'
 
 export default defineConfig({
-  entry: { client: 'src/client/index.ts' },
+  entry: { client: 'src/client.ts' },
   format: 'cjs',
   platform: 'browser',
   outDir: 'lib',
