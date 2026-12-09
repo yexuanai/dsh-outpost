@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm install -g pnpm@11
+      - run: node scripts/vendor-typert-protocol.mjs
       - run: pnpm install
       - run: pnpm --filter dsh-outpost-core build
       - run: npx tsc -p packages/core/tsconfig.json
@@ -32,6 +33,7 @@ jobs:
         with:
           node-version: 24
       - run: npm install -g pnpm@11
+      - run: node scripts/vendor-typert-protocol.mjs
       - run: pnpm install
       - run: pnpm --filter dsh-outpost-core build
       - run: pnpm --filter dsh-outpost-plugin build
