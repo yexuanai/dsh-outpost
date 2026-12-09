@@ -175,10 +175,13 @@ export class SshClient {
     }
     let stderr = ''
     let spawnError: string | undefined
-    child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8').slice(0, 8192) })
+    const stderrStream = child.stderr
+    if (stderrStream !== null) {
+      stderrStream.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8').slice(0, 8192) })
+      // A failed spawn also errors its stream objects; the child's error already carries the cause.
+      stderrStream.on('error', () => undefined)
+    }
     child.on('error', (error: NodeJS.ErrnoException) => { stderr += `\n${error.message}`; spawnError = error.code ?? error.message })
-    // A failed spawn also errors its stream objects; the child's error already carries the cause.
-    child.stderr.on('error', () => undefined)
     const exited = new Promise<NodeJS.Signals | null>(resolve => { child.on('exit', (_code, signal) => resolve(signal)) })
     const deadline = Date.now() + (this.target.connectTimeoutMs ?? DEFAULT_TIMEOUT_MS)
     while (true) {

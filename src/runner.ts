@@ -56,6 +56,13 @@ export const localRunner: CommandRunner = async (argv, options = {}) => {
       reject(error)
       return
     }
+    const { stdout: stdoutStream, stderr: stderrStream, stdin: stdinStream } = child
+    if (stdoutStream === null || stderrStream === null || stdinStream === null) {
+      // Unreachable with piped stdio; the spawn failed before the streams existed.
+      child.kill('SIGKILL')
+      reject(new Error(`spawn ${file}: no standard streams`))
+      return
+    }
     const stdout: Buffer[] = []
     const stderr: Buffer[] = []
     let size = 0
@@ -67,8 +74,8 @@ export const localRunner: CommandRunner = async (argv, options = {}) => {
       target.push(kept)
       size += kept.length
     }
-    child.stdout.on('data', (chunk: Buffer) => collect(stdout, chunk))
-    child.stderr.on('data', (chunk: Buffer) => collect(stderr, chunk))
+    stdoutStream.on('data', (chunk: Buffer) => collect(stdout, chunk))
+    stderrStream.on('data', (chunk: Buffer) => collect(stderr, chunk))
     child.on('error', reject)
     child.on('close', (code, signal) => {
       if (signal === 'SIGKILL' && timedOut) {
@@ -84,9 +91,9 @@ export const localRunner: CommandRunner = async (argv, options = {}) => {
     child.on('close', () => { if (timer !== undefined) clearTimeout(timer) })
     const stdin = options.stdin
     if (stdin === undefined) {
-      child.stdin.end()
+      stdinStream.end()
     } else {
-      child.stdin.end(stdin)
+      stdinStream.end(stdin)
     }
   })
 }

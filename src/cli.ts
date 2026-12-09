@@ -211,7 +211,9 @@ async function doctor(io: Io): Promise<number> {
       io.err(`[doctor] ${file}: ok`)
     } catch (error) {
       const failure = error as NodeJS.ErrnoException
-      if (failure.code !== undefined && failure.code !== 1 && failure.code !== 255) {
+      // `ssh -V` and the usage flags exit non-zero by design; anything else is a missing or broken tool.
+      const code = String(failure.code)
+      if (code !== '1' && code !== '255') {
         ok = false
         io.err(`[doctor] ${file}: cannot run (${failure.code})`)
       } else {
