@@ -1,7 +1,7 @@
 /** The add-host form: identity, destination and the trust choice. */
 import { useState } from 'react'
-import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type { NewHost } from './view.ts'
 
 /** Props of the add-host form: locale copy and the configuration write. */

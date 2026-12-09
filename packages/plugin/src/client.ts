@@ -21,7 +21,7 @@ import { OutpostCard, type OutpostCardFace } from './client/OutpostCard.tsx'
 import type { OutpostConnectionView } from './client/view.ts'
 import { en, zh, type OutpostLocaleKey } from './client/locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
     /** Outpost settings page copy. */
     outpost: OutpostLocaleKey

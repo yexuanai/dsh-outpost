@@ -176,6 +176,15 @@ npm run outpost -- help
 
 关于插件的构建：dsh 的 Typert 生成器只有在 `@deepseek-ai/dsh-typert-protocol` 是**工作区里的注册包**时才识别 `@Remote` 装饰器，而 npm 安装的包不满足这一点。因此 `preinstall` 钩子（`scripts/vendor-typert-protocol.mjs`）把该包从 npm 原样复制为私有工作区包 `packages/typert-protocol`（MIT，不修改其声明，仅为生成器补一个入口桩和清单字段）。该目录不进 git。
 
+**插件必须按目标 Desktop 实际运行的 dsh 版本构建。** `packages/plugin/package.json` 锁定的 `@deepseek-ai/*` 版本要与你安装的 Desktop 一致（当前锁定 `0.2.2-rc.5` / cordis `4.1.0`）；版本不一致时 Host 侧会以 `Cannot read properties of undefined (reading 'reflect')` 之类的错误激活失败。`scripts/repro-activation.mjs` 可在 Desktop 自己的 Electron 运行时下验证插件能否激活：
+
+```powershell
+$env:ELECTRON_RUN_AS_NODE='1'
+& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\DeepSeek Harness.exe" scripts/repro-activation.mjs `
+  "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\app.asar" `
+  "$PWD\packages\plugin\lib\index.js"
+```
+
 贡献前请阅读 [docs/DESIGN.md](docs/DESIGN.md)，并保持：新增远端命令必须有对应假主机用例；任何写入远端的操作必须幂等、可重试。
 
 ## English

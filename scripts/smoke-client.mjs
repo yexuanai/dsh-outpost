@@ -14,7 +14,7 @@ const ctxDouble = {
 const requires = {
   react: { useState: v => [v, () => {}], useCallback: f => f, useEffect: () => {} },
   'react/jsx-runtime': { jsx: () => null, jsxs: () => null },
-  '@deepseek-ai/dsh-client-ui-primitives/client': { Button: () => null, Input: () => null, Tag: () => null },
+  '@deepseek-ai/dsh-client-ui-primitives': { Button: () => null, Input: () => null, Tag: () => null },
 }
 vm.runInNewContext(readFileSync(process.argv[2], 'utf8'), { window: { __ModuleLoader__: { load: m => { manifest = m } } }, console })
 const exported = manifest.factory(id => {
