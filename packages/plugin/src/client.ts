@@ -92,12 +92,12 @@ export function apply(ctx: ClientContext): void {
       })()
     },
   }
-  ctx.effect(() => ctx.configForms.whileServed([ROW], () => ctx.slots.inject('plugins.item', () => ctx.slots.register({
+  ctx.effect(() => ctx.slots.inject('plugins.item', () => ctx.slots.register({
     name: 'plugins.item',
     id: 'outpost',
     order: 50,
     label: () => t('title'),
     locale: NS,
     inject: () => face,
-  }, OutpostCard))), 'dsh-outpost: page')
+  }, OutpostCard)), 'dsh-outpost: page')
 }
