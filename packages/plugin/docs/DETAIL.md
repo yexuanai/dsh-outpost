@@ -31,6 +31,10 @@ Every connection runs with `BatchMode`, strict host-key checking and no interact
 
 Edits to `hosts` made through Settings or a profile patch persist in the profile's `cordis.patch.yml`, like every dsh plugin configuration, and apply through configuration reload.
 
+## Using the page
+
+With the plugin enabled, **Plugins** lists *Remote dsh outposts*. The page shows every configured host with its running state and four actions: **Probe** reads the host's platform, Node and dsh facts; **Install and connect** streams every phase (trust, connect, probe, install, configure, start, tunnel, ready) and ends with the local link; **Connect** reuses a running runtime or starts one; **Stop** stops it. The link opens the remote dsh in a browser or can be copied.
+
 ## Limitations
 
 - The forwarded port binds on the Host machine's `127.0.0.1`, so the browser must run on the same machine as the Host (Desktop, or a local `dsh web`). A Host reached over the network cannot forward to the visitor.

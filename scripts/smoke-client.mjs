@@ -1,0 +1,26 @@
+// Smoke-loads the built client bundle the way the client module system would.
+import { readFileSync } from 'node:fs'
+import vm from 'node:vm'
+
+let manifest
+const registered = []
+const ctxDouble = {
+  effect: f => f(),
+  locale: { bind: () => k => k, register: () => () => {} },
+  configForms: { whileServed: (ns, cb) => cb(new Set(ns)) },
+  slots: { inject: (slot, fn) => fn(), register: entry => registered.push(entry) },
+  remote: { outpost: {}, $stream: () => ({}) },
+}
+const requires = {
+  react: { useState: v => [v, () => {}], useCallback: f => f, useEffect: () => {} },
+  'react/jsx-runtime': { jsx: () => null, jsxs: () => null },
+  '@deepseek-ai/dsh-client-ui-primitives/client': { Button: () => null, Input: () => null, Tag: () => null },
+}
+vm.runInNewContext(readFileSync(process.argv[2], 'utf8'), { window: { __ModuleLoader__: { load: m => { manifest = m } } }, console })
+const exported = manifest.factory(id => {
+  if (!(id in requires)) throw new Error(`unexpected require ${id}`)
+  return requires[id]
+})
+console.log('exports:', Object.keys(exported).join(','), '| inject:', exported.inject.join(','))
+exported.apply(ctxDouble)
+for (const entry of registered) console.log(`slot: ${entry.name}/${entry.id} order=${entry.order} component=${typeof entry.component} inject=${typeof entry.inject()}`)

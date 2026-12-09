@@ -1,0 +1,6 @@
+{
+  // Client face aggregate for Typert generation: its compiler options apply to the whole Client program.
+  "extends": "./packages/plugin/tsconfig.client.json",
+  "compilerOptions": { "noEmit": true },
+  "references": [{ "path": "packages/plugin/tsconfig.client.json" }]
+}

@@ -38,4 +38,6 @@ jobs:
       - run: pnpm --filter dsh-outpost-core build
       - run: pnpm --filter dsh-outpost-plugin build
       - run: npx tsc -p packages/plugin/tsconfig.test.json
+      - run: npx tsc -p packages/plugin/tsconfig.client.json
       - run: pnpm --filter dsh-outpost-plugin test
+      - run: pnpm --filter dsh-outpost-plugin test:client

@@ -160,7 +160,7 @@ packages/plugin  dsh-outpost-plugin   DeepSeek Harness 插件（Host 服务，Re
           DEEPSEEK_API_KEY: !!js process.env.DEEPSEEK_API_KEY
 ```
 
-对应的客户端 UI（设置页「云端主机」卡片）是下一阶段的工作。
+对应的客户端半边随同一包提供：插件安装并启用后，**Plugins** 页面会出现「远程 dsh 前哨 / Remote dsh outposts」一页，列出配置中的主机，提供 **探测**、**安装并连接**（分阶段显示进度）、**连接 / 停止**，以及可打开或复制的本地链接。连接后 `打开` 会在浏览器中载入运行于远端的 dsh；在 Desktop 中，这会按 Desktop 的既有策略在系统浏览器打开。
 
 ## 开发
 

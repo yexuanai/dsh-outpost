@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    // One declaration identity for the protocol: the generated augmentation and the gateway's ClientRemote must merge.
+    "paths": { "@deepseek-ai/dsh-typert-protocol": ["../typert-protocol/lib/types/index.d.ts"] },
+    "noEmit": true,
+    "skipLibCheck": true,
+    "experimentalDecorators": false
+  },
+  "include": ["src/client.ts", "src/client"]
+}
