@@ -10,5 +10,8 @@ export default defineConfig({
   outDir: 'lib',
   outExtensions: () => ({ js: '.js' }),
   dts: true,
+  // Cordis must be the running Harness's own copy: its Context.root symbol is
+  // how services reach the root context, and a bundled copy would differ.
+  external: [/^@deepseek-ai\//],
   plugins: [decoratorPlugin(), typertPlugin()],
 })
